@@ -73,27 +73,47 @@ const draftSchema = z.object({
 
 const standardKey = item => `${item.subject ?? ''}:${item.code}`;
 
-function validAgainstDraft(plan, draft) {
+function draftIssues(plan, draft) {
+    const issues = [];
+    for (const key of ['schoolLevel', 'grade', 'subject']) {
+        if (plan[key] !== draft.basics[key]) issues.push({
+            path: [key], message: `basics.${key} 문자열을 그대로 복사하세요. 숫자에 학년이나 학교급을 덧붙이지 마세요.`,
+        });
+    }
+    for (const key of ['id', 'name']) {
+        if (plan.instructionModel[key] !== draft.instructionModel[key]) issues.push({
+            path: ['instructionModel', key], message: `처음 요청한 instructionModel.${key} 값을 띄어쓰기까지 같게 복사하세요.`,
+        });
+    }
     const selectedStandards = new Map(draft.standards.map(item => [standardKey(item), item.text]));
     const generatedStandards = new Map(plan.standards.map(item => [standardKey(item), item.text]));
     const standardsMatch = plan.standards.length === draft.standards.length && generatedStandards.size === selectedStandards.size && draft.standards.every(item => generatedStandards.get(standardKey(item)) === item.text);
-    const metadataMatches = Object.entries(draft.basics.metadata).every(([key, value]) => plan.metadata[key] === value);
-    const basicsMatch = plan.schoolLevel === draft.basics.schoolLevel && plan.grade === draft.basics.grade && plan.subject === draft.basics.subject;
-    const instructionModelMatches = plan.instructionModel.id === draft.instructionModel.id && plan.instructionModel.name === draft.instructionModel.name;
+    if (!standardsMatch) issues.push({ path: ['standards'], message: '첫 요청의 standards 배열을 그대로 복사하세요. code에 괄호를 붙이거나 text의 문장 부호, 띄어쓰기, subject를 바꾸지 마세요.' });
     const sessionIds = new Set(plan.sessions.map(session => session.id));
-    const sessionsMatch = plan.sessions.length === draft.basics.sessions && sessionIds.size === plan.sessions.length && plan.sessions.every((session, sessionIndex) => session.order === sessionIndex + 1 && session.sessionMinutes === draft.basics.sessionMinutes && session.stages.length === lessonPhases.length && session.stages.every((stage, stageIndex) => stage.phase === lessonPhases[stageIndex]));
-    return metadataMatches && basicsMatch && instructionModelMatches && standardsMatch && sessionsMatch;
+    if (plan.sessions.length !== draft.basics.sessions || sessionIds.size !== plan.sessions.length) {
+        issues.push({ path: ['sessions'], message: 'basics.sessions에 지정한 차시 수만큼 서로 다른 id로 작성하세요.' });
+    }
+    plan.sessions.forEach(({ order, sessionMinutes, stages }, index) => {
+        if (order !== index + 1) issues.push({ path: ['sessions', index, 'order'], message: '차시 순서는 1부터 시작해 1씩 늘리세요.' });
+        if (sessionMinutes !== draft.basics.sessionMinutes) issues.push({ path: ['sessions', index, 'sessionMinutes'], message: '차시 시간과 단계별 시간의 합을 각각 basics.sessionMinutes에 맞추세요.' });
+        if (stages.length !== lessonPhases.length || stages.some((stage, i) => stage.phase !== lessonPhases[i])) {
+            issues.push({ path: ['sessions', index, 'stages'], message: '차시마다 도입, 전개, 정리 세 단계만 이 순서로 작성하세요.' });
+        }
+    });
+    return issues;
 }
 
 function parsePlan(value, draft) {
     const teacherOwnedValue = { ...value, metadata: draft.basics.metadata };
     const requiredFields = generationRequiredFieldsSchema.safeParse(teacherOwnedValue);
-    if (!requiredFields.success) return { success: false, issues: requiredFields.error.issues };
     const parsed = lessonPlanSchema.safeParse(teacherOwnedValue);
-    if (!parsed.success) return { success: false, issues: parsed.error.issues };
+    const issues = requiredFields.success ? [] : [...requiredFields.error.issues];
+    if (!parsed.success) return { success: false, issues: [...issues, ...parsed.error.issues] };
     const labeledPlan = labelInstructionModelActivities(parsed.data, draft.instructionModel);
-    if (!validAgainstDraft(labeledPlan, draft)) return { success: false, issues: [{ message: '기본 정보, 수업 설계, 행정 정보, 성취기준 또는 차시 구성이 요청과 다릅니다.' }] };
-    const issues = lessonContentIssues(labeledPlan, draft);
+    issues.push(...draftIssues(labeledPlan, draft));
+    if (labeledPlan.sessions.every(session => session.stages.some(stage => stage.phase === '전개'))) {
+        issues.push(...lessonContentIssues(labeledPlan, draft));
+    }
     const alignment = validateInstructionModelAlignment(labeledPlan, draft.instructionModel);
     if (!alignment.success) issues.push({ path: ['instructionModel'], message: `선택한 수업 모형 또는 설계 틀의 핵심 요소가 활동과 점검 항목에 드러나지 않습니다: ${alignment.missingStages.join(', ')}`, missingStages: alignment.missingStages });
     if (draft.instructionModel.id === 'integrated') {
@@ -112,6 +132,19 @@ function parseGeneratedContent(content, draft) {
         return { success: false, issues: [{ path: [], message: '올바른 JSON 객체 하나를 반환해 주세요.' }] };
     }
     return parsePlan(value, draft);
+}
+
+function generationFailureMessage(issues) {
+    // 교사에게는 검사를 통과하지 못한 항목만 알리고 생성 원문은 노출하지 않는다.
+    const fields = {
+        schoolLevel: '학교급', grade: '학년', subject: '과목', standards: '성취기준',
+        instructionModel: '수업 모형', integration: '융합수업 구성', sessions: '차시별 수업 활동',
+        detailedPlan: '세안 내용', assessment: '평가 계획', learningGoals: '수업 목표',
+    };
+    const field = issues.map(issue => fields[issue.path?.[0]]).find(Boolean);
+    return field
+        ? `다시 작성한 지도안에서도 ‘${field}’ 항목에 문제가 있어 적용하지 않았습니다. 입력한 내용은 그대로 두고 다시 만들 수 있습니다.`
+        : '한 번 더 작성했지만 수업 내용과 지도안 형식을 확인하지 못했습니다. 수업 주제와 성취기준을 확인한 뒤 다시 시도해 주세요.';
 }
 
 export async function POST(request) {
@@ -142,7 +175,7 @@ export async function POST(request) {
             const repaired = await chatContent({ messages: repairLessonPlanMessages(draft, first, checked.issues, promptOptions), timeoutMs, deadline });
             checked = parseGeneratedContent(repaired, draft);
         }
-        if (!checked.success) return Response.json({ code: 'invalid_generation', message: '한 번 더 작성했지만 수업 내용과 지도안 형식을 확인하지 못했습니다. 수업 주제와 성취기준을 확인한 뒤 다시 시도해 주세요.' }, { status: 422 });
+        if (!checked.success) return Response.json({ code: 'invalid_generation', message: generationFailureMessage(checked.issues) }, { status: 422 });
         return Response.json({ plan: checked.data });
     } catch (error) {
         if (error instanceof UpstageError) return Response.json({ code: error.code, message: error.message }, { status: error.status });

@@ -138,7 +138,7 @@ const generationInvariantCases = [
     ['instructionModel.name', plan => { plan.instructionModel.name = '직접 교수 모형'; }],
 ];
 
-test.each(generationInvariantCases)('repairs generated %s that differs from the selected draft', async (_field, changePlan) => {
+test.each(generationInvariantCases)('repairs generated %s that differs from the selected draft', async (field, changePlan) => {
     const invalid = makeGeneratedPlan();
     changePlan(invalid);
     process.env.UPSTAGE_API_KEY = 'test-key';
@@ -148,6 +148,36 @@ test.each(generationInvariantCases)('repairs generated %s that differs from the 
 
     expect(response.status).toBe(200);
     expect(fetch).toHaveBeenCalledTimes(2);
+    const correction = JSON.parse(JSON.parse(fetch.mock.calls[1][1].body).messages.at(-1).content);
+    expect(correction.errors.map(issue => issue.path.join('.'))).toContain(field);
+});
+
+test('세안 분량과 성취기준, 학년, 수업 모형 오류를 한 차례에 함께 교정한다', async () => {
+    const invalid = makeGeneratedPlan();
+    invalid.detailedPlan.unitOverview = '짧은 설명';
+    invalid.standards[0].text = '다른 기준';
+    invalid.grade = '5학년';
+    invalid.instructionModel.name = '다른 모형';
+    process.env.UPSTAGE_API_KEY = 'test-key';
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(completion(invalid)).mockResolvedValueOnce(completion(makeGeneratedPlan())));
+    const response = await POST(request(generationDraft));
+    expect(response.status).toBe(200);
+    const messages = JSON.parse(fetch.mock.calls[1][1].body).messages;
+    expect(messages[0].content).toContain('unitOverview는 40자 이상');
+    expect(JSON.parse(messages.at(-1).content).errors.map(issue => issue.path.join('.')))
+        .toEqual(expect.arrayContaining(['detailedPlan.unitOverview', 'standards', 'grade', 'instructionModel.name']));
+});
+
+test('전개가 빠진 차시도 교정 요청으로 보내고 중복 단계가 지속되면 중단한다', async () => {
+    const invalid = makeGeneratedPlan();
+    invalid.sessions[0].stages[1].phase = '도입';
+    process.env.UPSTAGE_API_KEY = 'test-key';
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => completion(invalid)));
+    const response = await POST(request(generationDraft));
+    expect(response.status).toBe(422);
+    expect((await response.json()).message).toContain('차시별 수업 활동');
+    const correction = JSON.parse(JSON.parse(fetch.mock.calls[1][1].body).messages.at(-1).content);
+    expect(correction.errors.map(issue => issue.path.join('.'))).toContain('sessions.0.stages');
 });
 
 test('keeps the AI-generated instruction model reason without triggering repair', async () => {
