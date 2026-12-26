@@ -82,6 +82,21 @@ test.each(['assessment-cover', 'assessment-sheet', 'assessment'])('%s의 표지�
     if (kind === 'assessment') expect(text).toContain('점수형 분석적 루브릭 · 총 100점');
 });
 
+test('긴 평가 기준이 포함된 안내문은 여러 쪽에 저장하고 문항만 받을 때는 표지를 검사하지 않는다', async () => {
+    const value = makeAssessment();
+    for (const criterion of value.rubric.criteria) for (const level of criterion.levels) {
+        level.description += '관찰한 식물의 구조와 기능을 여러 근거를 들어 구체적으로 설명한다. '.repeat(9) + '마지막 설명';
+    }
+    const overflow = await post(workflowPost, 'export-workflow/assessment-cover?format=pdf', { kind: 'assessment-cover' }, value);
+    expect(overflow.status).toBe(422);
+    expect((await overflow.json()).message).toContain('HWP');
+    for (const kind of ['assessment-cover', 'assessment-sheet', 'assessment']) {
+        const { text } = await inspect(await workflow(value, kind));
+        expect(text.includes('마지막 설명')).toBe(kind !== 'assessment-sheet');
+        expect(text.includes(value.studentSheet.document.title)).toBe(kind !== 'assessment-cover');
+    }
+});
+
 test('루브릭의 성취수준, 점수와 교사가 고친 설명이 실제 표 셀에 들어간다', async () => {
     const value = makeAssessment();
     value.rubric.criteria[0].levels[0].description = '관찰한 기관을 근거로 설명함';

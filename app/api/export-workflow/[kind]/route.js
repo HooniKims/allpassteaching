@@ -8,7 +8,7 @@ import { upgradeAssessmentStudentSheet } from '@/lib/assessment-student-sheet';
 const schemas = { worksheet: worksheetOutputSchema, 'worksheet-student': worksheetOutputSchema, 'worksheet-teacher': worksheetOutputSchema, assessment: assessmentOutputSchema, 'assessment-cover': assessmentOutputSchema, 'assessment-sheet': assessmentOutputSchema };
 const formats = {
     pdf: { build: buildWorkflowPdf, contentType: 'application/pdf' },
-    hwp: { build: asHwp(buildWorkflowHwpx), contentType: HWP_CONTENT_TYPE },
+    hwp: { build: asHwp((kind, value) => buildWorkflowHwpx(kind, value, { paginateCover: true })), contentType: HWP_CONTENT_TYPE },
     hwpx: { build: buildWorkflowHwpx, contentType: 'application/hwp+zip' },
 };
 const MAX_WORKFLOW_EXPORT_REQUEST_BYTES = 500_000;
@@ -87,7 +87,9 @@ export async function POST(request, context) {
         const bytes = await exporter.build(kind, parsed.data);
         return new Response(bytes, { status: 200, headers: { 'Content-Type': exporter.contentType, 'Content-Disposition': `attachment; filename="allpass-${kind}.${format}"`, 'Cache-Control': 'no-store' } });
     } catch (error) {
-        if (error instanceof CoverPageOverflowError) return Response.json({ code: 'cover_overflow', message: error.message }, { status: 422 });
+        if (error instanceof CoverPageOverflowError) return Response.json({
+            code: 'cover_overflow', message: error.message + ' 모든 내용을 유지하려면 한글 파일(HWP)로 여러 쪽에 나눠 저장하세요.',
+        }, { status: 422 });
         if (error instanceof WorkflowPdfLimitError) return assessmentTooLong();
         if (format === 'hwp') return hwpErrorResponse();
         throw error;

@@ -54,6 +54,7 @@ test('rejects HWPX exports when the included student cover exceeds one page', as
 
     await expect(buildWorkflowHwpx('assessment-cover', assessment)).rejects.toThrow(/한 페이지/);
     await expect(buildWorkflowHwpx('assessment', assessment)).rejects.toThrow(/한 페이지/);
+    await expect(buildWorkflowHwpx('assessment-sheet', assessment)).resolves.toBeInstanceOf(Uint8Array);
 });
 
 test('builds a complete, editable student HWPX package without teacher-only content', async () => {
