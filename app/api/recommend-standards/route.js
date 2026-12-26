@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import catalog from '@/data/curriculum.json';
+import { directStandardsFor } from '@/lib/direct-standards';
 import { searchStandards } from '@/lib/curriculum/search';
 import { subjectAreasForSelection } from '@/lib/curriculum/scope';
 import { chatJson, UpstageError } from '@/lib/upstage/client';
@@ -7,6 +8,8 @@ import { standardsRecommendationMessages } from '@/lib/upstage/prompts';
 
 const requestSchema = z.object({
     schoolLevel: z.enum(['elementary', 'middle', 'high']),
+    grade: z.string().optional(),
+    official: z.boolean().optional(),
     gradeBand: z.string().min(1),
     subject: z.string().min(1).optional(),
     subjects: z.array(z.string().min(1)).min(1).max(3).optional(),
@@ -20,7 +23,10 @@ export async function POST(request) {
     const parsed = requestSchema.safeParse(await request.json());
     if (!parsed.success) return Response.json({ code: 'invalid_request', issues: parsed.error.issues }, { status: 400 });
     const subjectAreas = subjectAreasForSelection({ schoolLevel: parsed.data.schoolLevel, subject: parsed.data.subject });
-    const directCandidates = searchStandards(catalog, { ...parsed.data, subjectAreas }, 30);
+    const directCandidates = parsed.data.official && parsed.data.grade && parsed.data.subject
+        ? directStandardsFor(parsed.data, parsed.data.query).slice(0, 30)
+        : searchStandards(catalog, { ...parsed.data, subjectAreas }, 30);
+    if (!directCandidates.length) return Response.json({ recommendations: [], directCandidates });
     try {
         const ranked = await chatJson({ messages: standardsRecommendationMessages({ query: parsed.data.query, candidates: directCandidates }), schema: responseSchema });
         const byCode = new Map(directCandidates.map(item => [item.code, item]));

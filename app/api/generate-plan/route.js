@@ -3,14 +3,16 @@ import { lessonPlanSchema } from '@/lib/lesson-plan-schema';
 import { chatContent, UpstageError } from '@/lib/upstage/client';
 import { lessonPlanMessages, repairLessonPlanMessages } from '@/lib/upstage/prompts';
 import { labelInstructionModelActivities, validateInstructionModelAlignment, validateIntegrationAlignment } from '@/lib/instruction-model-alignment';
-import { TOOL_SEARCH_LIMITS } from '@/lib/tool-search';
+import { TOOL_SEARCH_LIMITS, resolveLessonToolEvidence } from '@/lib/tool-search';
+import { instructionModels } from '@/data/instruction-models';
+import { lessonContentIssues } from '@/lib/lesson-generation-checks';
 
 const lessonPhases = ['도입', '전개', '정리'];
 const generationRequiredFieldsSchema = z.object({
     metadata: z.object({ date: z.string(), period: z.string().default(''), place: z.string(), className: z.string(), teacherName: z.string() }),
     sessions: z.array(z.object({ stages: z.array(z.object({
-        teacherActivities: z.array(z.string().min(1)).min(2),
-        studentActivities: z.array(z.string().min(1)).min(2),
+        teacherActivities: z.array(z.string().trim().min(1)).min(2),
+        studentActivities: z.array(z.string().trim().min(1)).min(2),
         materialsAndNotes: z.array(z.string()),
     }).passthrough()) }).passthrough()),
     detailedPlan: z.object({
@@ -91,7 +93,7 @@ function parsePlan(value, draft) {
     if (!parsed.success) return { success: false, issues: parsed.error.issues };
     const labeledPlan = labelInstructionModelActivities(parsed.data, draft.instructionModel);
     if (!validAgainstDraft(labeledPlan, draft)) return { success: false, issues: [{ message: '기본 정보, 수업 설계, 행정 정보, 성취기준 또는 차시 구성이 요청과 다릅니다.' }] };
-    const issues = [];
+    const issues = lessonContentIssues(labeledPlan, draft);
     const alignment = validateInstructionModelAlignment(labeledPlan, draft.instructionModel);
     if (!alignment.success) issues.push({ path: ['instructionModel'], message: `선택한 수업 모형 또는 설계 틀의 핵심 요소가 활동과 점검 항목에 드러나지 않습니다: ${alignment.missingStages.join(', ')}`, missingStages: alignment.missingStages });
     if (draft.instructionModel.id === 'integrated') {
@@ -103,12 +105,13 @@ function parsePlan(value, draft) {
 }
 
 function parseGeneratedContent(content, draft) {
+    let value;
     try {
-        const value = JSON.parse(content);
-        return { ...parsePlan(value, draft), value };
-    } catch (error) {
-        return { success: false, value: content, issues: [{ path: [], message: `JSON 파싱 오류: ${error instanceof Error ? error.message : '올바른 JSON이 아닙니다.'}` }] };
+        value = JSON.parse(content);
+    } catch {
+        return { success: false, issues: [{ path: [], message: '올바른 JSON 객체 하나를 반환해 주세요.' }] };
     }
+    return parsePlan(value, draft);
 }
 
 export async function POST(request) {
@@ -120,19 +123,26 @@ export async function POST(request) {
     }
     const parsed = draftSchema.safeParse(body);
     if (!parsed.success) return Response.json({ code: 'invalid_request', issues: parsed.error.issues }, { status: 400 });
+    const model = instructionModels.find(item => item.id === parsed.data.instructionModel.id);
+    if (!model) return Response.json({ code: 'invalid_request', message: '수업 모형을 목록에서 다시 선택해 주세요.' }, { status: 400 });
     const primarySubject = parsed.data.basics.displaySubject || parsed.data.basics.subject;
     const draft = {
         ...parsed.data,
+        instructionModel: { id: model.id, name: model.name, stages: model.stages },
         standards: parsed.data.standards.map(item => ({ ...item, subject: item.subject || primarySubject })),
     };
+    const timeoutMs = draft.basics.sessions > 1 ? 120000 : 60000;
+    const deadline = Date.now() + 275_000;
+    const promptOptions = { separateStandards: true };
     try {
-        const first = await chatContent({ messages: lessonPlanMessages(draft), timeoutMs: 60000 });
+        draft.basics.toolEvidence = await resolveLessonToolEvidence(draft.basics.teachingTools, draft.basics.toolEvidence);
+        const first = await chatContent({ messages: lessonPlanMessages(draft, promptOptions), timeoutMs, deadline });
         let checked = parseGeneratedContent(first, draft);
         if (!checked.success) {
-            const repaired = await chatContent({ messages: repairLessonPlanMessages(draft, checked.value, checked.issues), timeoutMs: 60000 });
+            const repaired = await chatContent({ messages: repairLessonPlanMessages(draft, first, checked.issues, promptOptions), timeoutMs, deadline });
             checked = parseGeneratedContent(repaired, draft);
         }
-        if (!checked.success) return Response.json({ code: 'invalid_generation', message: '생성 결과를 지도안 형식으로 복구하지 못했습니다.', issues: checked.issues }, { status: 422 });
+        if (!checked.success) return Response.json({ code: 'invalid_generation', message: '한 번 더 작성했지만 수업 내용과 지도안 형식을 확인하지 못했습니다. 수업 주제와 성취기준을 확인한 뒤 다시 시도해 주세요.' }, { status: 422 });
         return Response.json({ plan: checked.data });
     } catch (error) {
         if (error instanceof UpstageError) return Response.json({ code: error.code, message: error.message }, { status: error.status });

@@ -123,7 +123,7 @@ export function StudentRosterEditor({ students, submissions = EMPTY_COLLECTION, 
     };
     return <section className="student-roster" aria-labelledby="student-roster-heading">
         <div className="student-roster__heading">
-            <div><p className="eyebrow">공용 학생 명단</p><h2 id="student-roster-heading">채점과 세특에 함께 쓸 학생을 등록해요</h2><p>학년·반·번호·이름만 입력하세요. 한 프로젝트에 <span className="nowrap">최대 {MAX_STUDENTS}명까지</span> 등록할 수 있습니다.</p></div>
+            <div><p className="eyebrow">공용 학생 명단</p><h2 id="student-roster-heading">채점과 세특에 함께 쓸 학생을 등록해요</h2><p>학년·반·번호를 적고 이름 칸에는 별칭을 써도 됩니다. 답안 PDF에서는 이름과 학번을 가려 주세요. 한 프로젝트에 <span className="nowrap">최대 {MAX_STUDENTS}명까지</span> 등록할 수 있습니다.</p></div>
             <strong aria-label={`등록 학생 ${draftStudents.length}명, 최대 ${MAX_STUDENTS}명`}>현재 {draftStudents.length}명 / 최대 {MAX_STUDENTS}명</strong>
         </div>
         <div className="student-roster__tools">

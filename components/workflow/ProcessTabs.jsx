@@ -8,11 +8,14 @@ export const teachingProcesses = [
     { id: 'records', number: '05', label: '세특' },
 ];
 
-const statusLabels = { complete: '완료', review: '검토·재생성 필요', prerequisite: '선행 단계 필요' };
+const statusLabels = { complete: '완료', review: '검토·재생성 필요', prerequisite: '바로 시작', start: '바로 시작', ready: '이어 만들기', draft: '초안 확인' };
 const statusDescriptions = {
     complete: '현재 단계의 결과가 최신 상태입니다.',
     review: '해당 단계의 결과가 아직 없거나, 앞 단계 변경으로 다시 생성 또는 교사 확인이 필요합니다.',
-    prerequisite: '이 단계를 시작하려면 앞 단계의 결과가 필요합니다.',
+    prerequisite: '앞 단계 없이 필요한 자료만 만들 수 있습니다.',
+    start: '필요한 자료부터 만들 수 있습니다.',
+    ready: '앞 단계의 내용을 이어서 사용할 수 있습니다.',
+    draft: '만든 초안을 확인하고 필요한 부분을 고치세요.',
 };
 
 export function ProcessTabs({ activeProcess, statuses, onChange }) {

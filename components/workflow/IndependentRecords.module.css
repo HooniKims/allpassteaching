@@ -1,0 +1,62 @@
+.sheet {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 24px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-panel);
+}
+
+.pane {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    padding: clamp(16px, 2.5vw, 32px);
+    overflow-wrap: anywhere;
+}
+
+.pane + .pane { border-left: 1px solid var(--color-border); }
+.pane :is(h2, p) { margin: 0; }
+.pane h2 { font-size: 20px; }
+.pane label { font-size: 15px; font-weight: 600; }
+.pane :is(input:not([type="checkbox"]), textarea, select) {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin-top: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.65;
+}
+
+.pane textarea { resize: vertical; }
+.settings { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+.settings label { min-width: 0; }
+.settings :is(input, select) { height: 48px; }
+.pane .check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 400; cursor: pointer; }
+.check input { flex: none; width: 19px; height: 19px; margin: 0; accent-color: var(--color-action); }
+.actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.count { font-variant-numeric: tabular-nums; }
+.help, .count, .error { font-size: 14px; color: var(--color-muted); }
+.error { color: var(--color-error); }
+.example { line-height: 1.8; }
+.example strong { font-size: 14px; color: var(--color-action-hover); }
+.example p { margin-top: 4px; white-space: pre-line; }
+.example + .example { border-top: 1px solid var(--color-border); padding-top: 16px; }
+
+@media (max-width: 800px) {
+    .sheet { grid-template-columns: minmax(0, 1fr); }
+    .pane + .pane { border-left: 0; border-top: 1px solid var(--color-border); }
+}
+
+@media (max-width: 420px) {
+    .actions button { flex: 1 1 auto; }
+    .count { width: 100%; }
+}

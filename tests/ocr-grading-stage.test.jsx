@@ -388,6 +388,30 @@ test('keeps successful OCR when another student fails', async () => {
     expect(screen.getByRole('button', { name: '이학생 OCR 다시 시도' })).toBeEnabled();
 });
 
+test.each([
+    [413, 'FUNCTION_PAYLOAD_TOO_LARGE', /PDF가 너무 커서.*4MB 이하/],
+    [413, '{"message":"Request Entity Too Large"}', /PDF가 너무 커서.*4MB 이하/],
+    [502, '<html>Bad Gateway</html>', /잠시 후 다시 시도.*4MB 이하/],
+    [200, '<html>Service unavailable</html>', /잠시 후 다시 시도.*4MB 이하/],
+])('OCR 응답이 %i일 때 용량 안내와 재연결 경로를 보여 주고 재시도할 수 있다 (%s)', async (status, body, message) => {
+    const user = userEvent.setup();
+    const extractedText = '다시 읽은 답안에는 관찰 결과를 충분히 기록했습니다.';
+    vi.stubGlobal('fetch', vi.fn()
+        .mockResolvedValueOnce(new Response(body, { status }))
+        .mockResolvedValueOnce(Response.json({ extractedText, ocrModel: 'document-parse', pageCount: 1 })));
+    const file = new File(['%PDF-a'], '답안.pdf', { type: 'application/pdf' });
+    render(<Harness initial={[{ id: 'a', studentName: '김학생', fileName: file.name, file, originalAttached: true, status: 'pending', extractedText: '' }]}/>);
+    await user.click(screen.getByRole('button', { name: '연결한 답안 PDF OCR 시작' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '학생별 PDF 다시 연결하기' })).toHaveAttribute('href', '#student-pdf-upload-title');
+    expect(fetch).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: '김학생 OCR 다시 시도' }));
+    expect(await screen.findByDisplayValue(extractedText)).toBeInTheDocument();
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: '학생별 PDF 다시 연결하기' })).not.toBeInTheDocument();
+});
+
 test('sends the approved visual-analysis requirement for every batch and retry OCR request', async () => {
     const user = userEvent.setup();
     vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(Response.json({ message: '읽을 수 없는 PDF' }, { status: 422 }))));
@@ -527,4 +551,23 @@ test.each([
     expect(screen.getByText('원본 PDF 다시 연결')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '원본 PDF 다시 연결하기' })).toHaveAttribute('href', '#student-pdf-upload-title');
     expect(screen.getByRole('button', { name: '김학생 채점 승인' })).toBeDisabled();
+});
+
+test('원본 근거를 기다리는 직접 채점 초안은 일괄 재채점 대상에서 제외하고 승인 전에 교사가 직접 처리한다', () => {
+    const assessment = { ...makeAssessment(), sourceHash: 'lesson-source', approved: true };
+    const item = reviewedSubmission(assessment);
+    const criteria = item.grading.criteria.map(({ criterionId }) => ({
+        criterionId, status: 'teacher_review', selectedLevelId: null, score: null, confidence: 0,
+        teacherConfirmed: false, reviewRequired: true, sourceRefs: [], evidence: '원본에서 확인한 문장으로 바꿔 주세요.',
+        reviewReason: '원본에서 실제 수행 근거를 골라 직접 채점해 주세요.',
+    }));
+    item.sourceHash = gradingSourceHash(assessment, item.extractedText, item.elements, criteria, item);
+    item.grading = { ...item.grading, criteria, provisionalTotal: 0, reviewOrigins: criteria.map(canonicalGradingOrigin), sourceHash: item.sourceHash };
+    const view = render(<Harness initial={[item]} assessment={assessment}/>);
+    expect(screen.getByText('직접 채점 필요')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /다시 채점하기|일괄 채점/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '김하늘 채점 승인' })).toBeDisabled();
+    const changed = { ...assessment, assessmentName: '바뀐 수행평가' };
+    view.rerender(<Harness initial={[item]} assessment={changed}/>);
+    expect(screen.getByRole('button', { name: '김하늘 다시 채점하기' })).toBeInTheDocument();
 });

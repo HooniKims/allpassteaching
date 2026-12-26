@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { lessonPlanSchema } from '@/lib/lesson-plan-schema';
+import { teachingSourceSchema } from '@/lib/direct-source';
 import { approvedAssessmentSchema } from '@/lib/assessment-schema';
 import { gradingIntegrityAvailable } from '@/lib/grading-origin-token';
 import { sourceHash } from '@/lib/source-hash';
@@ -25,7 +25,7 @@ const submissionSchema = z.object({
 }).passthrough();
 
 const requestSchema = z.object({
-    lessonPlan: lessonPlanSchema,
+    lessonPlan: teachingSourceSchema,
     assessment: approvedAssessmentSchema,
     students: z.array(studentSchema).min(1).max(50),
     submissions: z.array(submissionSchema).min(1).max(50),

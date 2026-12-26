@@ -13,13 +13,13 @@ import { DetailedPlanEditor } from './DetailedPlanEditor.jsx';
 const sharedFieldsNoteId = 'shared-plan-fields-note';
 
 export function LessonPlanEditor({ plan, originalPlan = plan, onChange }) {
-    const { runOperation } = useOperation();
+    const { active: operationActive, runOperation } = useOperation();
     const original = useRef(null);
     if (original.current === null) original.current = structuredClone(originalPlan);
     const [value, setValue] = useState(() => structuredClone(plan));
     const [format, setFormat] = useState('hwpx');
     const [planVariant, setPlanVariant] = useState('detailed');
-    const [exporting, setExporting] = useState(false);
+    const [exporting, setExporting] = useState('');
     const [copyStatus, setCopyStatus] = useState('');
     const lastReceivedPlan = useRef(plan);
     const lastReceivedOriginalPlan = useRef(originalPlan);
@@ -65,7 +65,7 @@ export function LessonPlanEditor({ plan, originalPlan = plan, onChange }) {
         if (!window.confirm('수정 내용을 지우고 생성 원본으로 되돌릴까요?')) return;
         update(structuredClone(original.current));
     };
-    const download = async () => {
+    const download = async requestedFormat => {
         const checked = lessonPlanSchema.safeParse(value);
         if (!checked.success) {
             const formattedIssue = formatLessonPlanIssue(checked.error.issues[0], value);
@@ -75,9 +75,9 @@ export function LessonPlanEditor({ plan, originalPlan = plan, onChange }) {
             window.alert(`입력 내용을 확인해주세요. ${formattedIssue.message}`);
             return;
         }
-        const isSimpleHwpx = format === 'hwpx-simple';
-        const exportFormat = isSimpleHwpx ? 'hwpx' : format;
-        setExporting(true);
+        const isSimpleHwpx = requestedFormat === 'hwpx-simple';
+        const exportFormat = isSimpleHwpx ? 'hwpx' : requestedFormat;
+        setExporting(requestedFormat);
         try {
             await runOperation({ kind: 'lesson-export', label: `${isSimpleHwpx ? '간편 HWPX' : exportFormat.toUpperCase()} 지도안 파일 저장`, phase: 'serverWaiting', cancelable: true }, async ({ signal }) => {
                 let response;
@@ -111,7 +111,7 @@ export function LessonPlanEditor({ plan, originalPlan = plan, onChange }) {
         } catch (error) {
             window.alert(error instanceof Error ? error.message : '내보내기 파일을 만들지 못했습니다.');
         } finally {
-            setExporting(false);
+            setExporting('');
         }
     };
     const copyText = async () => {
@@ -130,6 +130,7 @@ export function LessonPlanEditor({ plan, originalPlan = plan, onChange }) {
                 <p className="plan-editor__summary">표 안의 내용을 직접 다듬은 뒤 원하는 형식으로 저장하세요.</p>
             </div>
             <div className="editor-actions">
+                <button type="button" onClick={() => download('hwp')} disabled={operationActive || Boolean(exporting)}>{exporting === 'hwp' ? '한글 파일 만드는 중…' : '한글 파일 만들기'}</button>
                 <label className="export-format">
                     <span className="sr-only">내보내기 형식</span>
                     <select aria-label="내보내기 형식" value={format} onChange={event => setFormat(event.target.value)}>
@@ -139,7 +140,7 @@ export function LessonPlanEditor({ plan, originalPlan = plan, onChange }) {
                         <option value="pdf">PDF</option>
                     </select>
                 </label>
-                <button type="button" className="primary-button" onClick={download} disabled={exporting}>{exporting ? '파일 만드는 중…' : '파일로 저장'}</button>
+                <button type="button" className="primary-button" onClick={() => download(format)} disabled={operationActive || Boolean(exporting)}>{exporting && exporting !== 'hwp' ? '파일 만드는 중…' : '파일로 저장'}</button>
                 <button type="button" className="secondary-button" onClick={copyText}>텍스트 복사</button>
                 <button type="button" className="secondary-button" onClick={restore}>생성 원본으로 되돌리기</button>
                 {copyStatus && <p className="copy-status" role="status">{copyStatus}</p>}

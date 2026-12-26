@@ -68,10 +68,10 @@ test('이전 지도안의 설계를 수정해도 오래된 출처 경고와 생�
     }
 
     render(<Harness/>);
-    expect(screen.getByText('이전 지도안으로 만든 설계입니다.')).toBeInTheDocument();
+    expect(screen.getByText('수업 내용이 바뀌기 전에 만든 설계입니다.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('과제명'), ' 교사 수정');
 
-    expect(screen.getByText('이전 지도안으로 만든 설계입니다.')).toBeInTheDocument();
+    expect(screen.getByText('수업 내용이 바뀌기 전에 만든 설계입니다.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '이 설계로 수행평가지 만들기' })).toBeDisabled();
 });
 
@@ -569,4 +569,15 @@ test('수행과제 편집기는 선택한 평가 방식에만 GRASPS 용어를 �
 
     expect(screen.getByText(/GRASPS의 평가 목표, 학생 역할, 공유 대상/)).toBeInTheDocument();
     expect(screen.getByText('평가 목표(G)')).toBeInTheDocument();
+});
+
+test('다른 수업에서 승인한 평가지는 새 수업의 채점 기준이나 저장본으로 사용할 수 없다', () => {
+    const value = { ...makeAssessment(), sourceHash: 'src-older-lesson', approved: true };
+    const { studentSheet, cover, approved, ...design } = value;
+    render(<AssessmentStage lessonPlan={makeGeneratedPlan()} design={design} value={value}
+        request={request} onDesignChange={vi.fn()} onRequestChange={vi.fn()} onChange={vi.fn()}/>);
+    expect(screen.getByRole('button', { name: '수행평가지 한글 파일 만들기' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '루브릭 한글 파일 만들기' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '수행평가·루브릭 확인 완료' })).toBeDisabled();
+    expect(screen.queryByText(/확인 완료됨/)).not.toBeInTheDocument();
 });

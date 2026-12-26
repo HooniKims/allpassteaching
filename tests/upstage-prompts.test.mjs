@@ -32,6 +32,18 @@ test('requires concrete questions, observable evidence, differentiated feedback,
     expect(systemContent).toContain('minutes 합');
 });
 
+test('anchors the generated lesson to the selected standards and observable student work', () => {
+    const content = lessonPlanMessages(generationDraft)[0].content;
+    const shape = JSON.parse(content.split('다음 JSON 구조를 정확히 복제하세요: ')[1]);
+    expect(shape.standards).toEqual(generationDraft.standards.map(({ code, text, subject }) => ({
+        code, text, subject: subject || generationDraft.basics.subject,
+    })));
+    expect(shape.detailedPlan.references[0]).toContain(generationDraft.standards[0].code);
+    expect(content).toContain('같은 산출물 이름');
+    expect(content).toContain('근거를 묻는 후속 질문');
+    expect(content).toContain('확인된 자료만');
+});
+
 test('passes document metadata to the model as part of basics', () => {
     const metadata = { date: '2026-07-11', period: '2', place: '과학실', className: '5학년 1반', teacherName: '김교사' };
     const draft = { ...generationDraft, basics: { ...generationDraft.basics, metadata } };

@@ -302,3 +302,27 @@ test('rejects a deleted student absent from the signed current roster before cal
     expect((await response.json()).code).toBe('stale_context');
     expect(fetch).not.toHaveBeenCalled();
 });
+
+test('세특의 서로 다른 영역에서 인용과 위치를 하나씩 떼어 붙이면 교정을 거쳐도 차단한다', async () => {
+    process.env.UPSTAGE_API_KEY = 'test-key';
+    const crossed = claims(text);
+    crossed.claims[0].criterionIds.push('criterion-2');
+    crossed.claims[0].sourceRefs = [{ criterionId: 'criterion-2', elementId: 'e2', page: 1 }];
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(completion(crossed))));
+    const response = await POST(request(input()));
+    expect(response.status).toBe(422);
+    expect((await response.json()).message).toContain('승인한 채점 근거');
+    expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+test('일반 수행 근거에 수정 전 원본 위치를 잘못 붙이면 같은 영역의 승인 근거로 교정한다', async () => {
+    process.env.UPSTAGE_API_KEY = 'test-key';
+    const currentSubmission = submissionWithRevisionEvidence();
+    const invalid = { claims: [{ text, kind: 'performance', criterionIds: ['criterion-3'],
+        evidenceQuotes: [{ criterionId: 'criterion-3', stage: 'performance', quote: '관찰 결과' }],
+        sourceRefs: [{ criterionId: 'criterion-3', elementId: 'e1', page: 1 }] }] };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(completion(invalid)).mockResolvedValueOnce(completion(claims(text))));
+    const response = await POST(request(input({ currentSubmission })));
+    expect(response.status).toBe(200);
+    expect(fetch).toHaveBeenCalledTimes(2);
+});

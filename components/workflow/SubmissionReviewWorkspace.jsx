@@ -1,9 +1,9 @@
 'use client';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { evidenceCoordinatesUsable } from '@/lib/evidence-coordinates.js';
-import { GLOBAL_GRADING_RISKS, gradingEvidenceRiskIds, ocrElementNeedsTeacherReview } from '@/lib/grading-evidence.js';
+import { GLOBAL_GRADING_RISKS, gradingDecisionMatchesOrigin, gradingEvidenceRiskIds, ocrElementNeedsTeacherReview } from '@/lib/grading-evidence.js';
 import { gradingRevisionOf } from '@/lib/grading-generation.js';
-import { gradingCanBeFinalized } from '@/lib/workflow-lineage.js';
+import { gradingCanBeFinalized, gradingSourceHash } from '@/lib/workflow-lineage.js';
 import { GradingEditor } from './GradingEditor.jsx';
 import { PdfEvidenceViewer } from './PdfEvidenceViewer.jsx';
 
@@ -86,6 +86,17 @@ export function SubmissionReviewWorkspace({ assessment, submission, studentName,
         onPatch({ confirmedElementIds: next, originalReviewedAt: null, reviewedOriginalRevision: null, approved: false, approvalRevoked: Boolean(submission.approved || submission.approvalRevoked) });
     };
     const editOcr = value => onPatch({ extractedText: value, status: 'extracted', grading: null, originalReviewedAt: null, reviewedOriginalRevision: null, confirmedElementIds: [], approved: false, approvalRevoked: Boolean(submission.approved || submission.grading) });
+    const editGrading = patch => {
+        // Keep the server-issued original decisions intact. A changed level or
+        // evidence is a teacher decision, even when the original OCR was reliable.
+        const criteria = patch.grading.criteria.map((criterion, index) => {
+            const origin = submission.grading.reviewOrigins?.[index];
+            if (!origin || criterion.status !== 'scored' || gradingDecisionMatchesOrigin(criterion, origin)) return criterion;
+            return { ...criterion, decisionSource: 'teacher', reviewRequired: true };
+        });
+        const sourceHash = gradingSourceHash(assessment, patch.extractedText, patch.elements, criteria, patch);
+        onPatch({ ...patch, sourceHash, grading: { ...patch.grading, criteria, sourceHash } });
+    };
     const toggleApproval = async () => {
         setApprovalError('');
         if (submission.approved) {
@@ -137,7 +148,7 @@ export function SubmissionReviewWorkspace({ assessment, submission, studentName,
             <EvidenceChecks submission={submission} studentName={studentName} confirmedIds={confirmedIds} onToggle={toggleEvidence} onSourceSelect={selectSource}/>
         </section>
         <section id={`${submission.id}-grading-panel`} role="tabpanel" aria-labelledby={`${submission.id}-grading-tab`} className={`submission-review__panel submission-review__panel--grading${activeTab === 'grading' ? ' is-active' : ''}`}>
-            <GradingEditor assessment={assessment} submission={submission} onChange={onPatch} onSourceSelect={selectSource}/>
+            <GradingEditor assessment={assessment} submission={submission} onChange={editGrading} onSourceSelect={selectSource}/>
             {!validGrading && <p className="form-alert" role="alert">모든 평가영역은 현재 루브릭 수준과 정확한 점수, 직접 근거, 평가 이유, 피드백을 사용해야 합니다.</p>}
             <div className="original-review-gate">
                 {!sourceChecksComplete && <p>교사 확인 필요 근거 {requiredIds.filter(id => !confirmedIds.includes(id)).length}개를 먼저 확인해주세요.</p>}

@@ -1,0 +1,51 @@
+.source { margin-inline: auto; }
+.source form { display: grid; gap: 18px; margin-top: 24px; }
+.source label, .source legend { display: block; font-size: 15px; font-weight: 600; }
+.scope { display: grid; grid-template-columns: 1fr 0.8fr 1.45fr; gap: 12px; }
+.scope label { min-width: 0; }
+.source select, .source textarea, .source input:not([type="checkbox"]) {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    margin: 6px 0 0;
+    padding: 10px 12px;
+    color: var(--color-ink);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    font-size: 16px;
+    font-weight: 400;
+    resize: vertical;
+}
+.source :is(input, textarea)::placeholder { color: var(--color-muted); }
+.source fieldset, .source legend { min-width: 0; padding: 0; margin: 0; border: 0; }
+.hint, .actions > span { color: var(--color-muted); font-size: 14px; font-weight: 400; }
+.hint { margin-left: 6px; }
+.choices { max-height: 252px; margin-top: 10px; overflow-y: auto; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-control); }
+.choices label { display: flex; align-items: flex-start; gap: 10px; padding: 13px; font-weight: 400; cursor: pointer; }
+.choices label + label { border-top: 1px solid var(--color-border); }
+.choices strong { color: var(--color-action-hover); margin-right: 5px; }
+.choices p { padding-inline: 16px; color: var(--color-muted); }
+.choices input { flex: none; width: 18px; height: 18px; accent-color: var(--color-action); margin: 2px 0; }
+.choices label:hover, .choices label:has(:checked) { background: var(--color-action-tint); }
+.choices label:has(:disabled) { color: var(--color-muted); cursor: not-allowed; }
+.selected, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.selected { margin-top: 8px; }
+.selected button { min-height: 40px; padding: 6px 12px; font-size: 14px; color: var(--color-action-hover); background: var(--color-action-tint); border: 1px solid var(--color-action-border); }
+.selected button:hover { border-color: var(--color-action); }
+.actions { justify-content: space-between; }
+@media (min-width: 980px) {
+    .source { width: 100%; }
+    .source form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.18fr); column-gap: 36px; align-items: start; }
+    .source fieldset { grid-column: 2; grid-row: 1 / 4; }
+    .source form > p, .actions { grid-column: 1 / -1; }
+    .choices { max-height: 222px; }
+    .actions { padding-top: 16px; border-top: 1px solid var(--color-border); }
+}
+@media (max-width: 540px) {
+    .scope { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+    .scope label:last-child { grid-column: 1 / -1; }
+    .source form { gap: 14px; }
+    .actions button { width: 100%; }
+    .selected button { min-height: 44px; }
+}

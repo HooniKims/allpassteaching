@@ -1,115 +1,154 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { emptyToolEvidence } from '@/lib/lesson-input';
+import { normalizeToolQuery, toolNames } from '@/lib/tool-query';
 import { useOperation } from '@/components/workflow/OperationProvider.jsx';
 
-const SEARCH_DEBOUNCE_MS = 700;
-const SOURCE_LABELS = {
-    tavily: '검색으로 확인한 도구입니다.',
-    duckduckgo: '웹 검색으로 확인한 도구입니다.',
-};
+const providers = { naver: '네이버', kakao: '카카오·다음', tavily: 'Tavily', duckduckgo: 'DuckDuckGo' };
+
+function Sources({ results = [] }) {
+    if (!results.length) return null;
+    return <ul className="tool-sources" aria-label="검색한 원문">{results.map(({ title, url, date, provider }, index) =>
+        <li key={index}>
+            <span>{providers[provider] ?? '검색 자료'}{date && ' · ' + date}</span>
+            <a href={url} target="_blank" rel="noreferrer noopener">{title}<span className="sr-only"> (새 탭)</span></a>
+        </li>)}</ul>;
+}
 
 export function TeachingToolsField({ value, onChange }) {
-    const { runOperation } = useOperation();
+    const { runOperation, active } = useOperation();
+    const [links, setLinks] = useState(null);
     const [searching, setSearching] = useState(false);
-    const [recommendations, setRecommendations] = useState([]);
+    const [error, setError] = useState('');
+    const [recommendations, setRecommendations] = useState(null);
     const [recommendStatus, setRecommendStatus] = useState('idle');
     const [recommendMessage, setRecommendMessage] = useState('');
+    const currentSearch = useRef(null);
     const tools = value.teachingTools ?? '';
+    const query = normalizeToolQuery(tools);
     const evidence = value.toolEvidence ?? emptyToolEvidence;
-    const query = tools.trim();
+    const scope = JSON.stringify([value.intent, value.schoolLevel, value.grade, value.displaySubject || value.subject]);
 
+    useEffect(() => () => currentSearch.current?.abort(), []);
     useEffect(() => {
-        if (!query) {
-            setSearching(false);
-            if (evidence.query) onChange(current => ({ ...current, toolEvidence: { ...emptyToolEvidence } }));
+        setRecommendations(null);
+        setRecommendMessage('');
+        setRecommendStatus('idle');
+    }, [scope]);
+
+    const edit = text => {
+        currentSearch.current?.abort();
+        setSearching(false);
+        setError('');
+        setLinks(null);
+        onChange(current => ({ ...current, teachingTools: text, toolEvidence: { ...emptyToolEvidence }, error: '' }));
+    };
+    const apply = (text, tool) => {
+        const { source, verified, summary, results } = tool;
+        setLinks({ query: text, results });
+        onChange(current => ({
+            ...current, teachingTools: text, toolEvidence: { query: text, source, verified, summary }, error: '',
+        }));
+    };
+    const search = async (text = query) => {
+        setError('');
+        if (!toolNames(text).length) {
+            setError('도구 이름만 적어 주세요. 여러 개면 쉼표로 3개까지 구분해 주세요.');
             return;
         }
-        // 이미 같은 문구로 확인해 둔 근거가 있으면 다시 검색하지 않습니다.
-        if (evidence.query === query) { setSearching(false); return; }
+        currentSearch.current?.abort();
         const controller = new AbortController();
+        currentSearch.current = controller;
         setSearching(true);
-        const timer = setTimeout(async () => {
-            let tool = { ...emptyToolEvidence, query };
-            try {
-                const response = await fetch('/api/search-tool', {
-                    method: 'POST', signal: controller.signal,
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ query }),
-                });
-                const body = await response.json();
-                if (response.ok && body.tool) tool = { query, source: body.tool.source, verified: body.tool.verified, summary: body.tool.summary };
-            } catch {
-                // 검색이 막혀도 미검증 상태로 두고 지도안 작성은 계속할 수 있게 합니다.
-            }
+        try {
+            const response = await fetch('/api/search-tool', {
+                method: 'POST', signal: controller.signal,
+                headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: text }),
+            });
+            const body = await response.json();
             if (controller.signal.aborted) return;
-            setSearching(false);
-            onChange(current => ({ ...current, toolEvidence: tool }));
-        }, SEARCH_DEBOUNCE_MS);
-        return () => { clearTimeout(timer); controller.abort(); };
-        // onChange는 렌더마다 새로 만들어지므로 의존성에서 제외합니다. 갱신은 항상 함수형으로 보내 최신 상태를 씁니다.
-    }, [query, evidence.query]);
-
+            if (response.ok && body.tool) apply(text, body.tool);
+            else setError(body.message || '도구 이름을 확인해 주세요.');
+        } catch {
+            if (!controller.signal.aborted) setError('검색에 연결하지 못했습니다. 도구 없이도 지도안을 만들 수 있습니다.');
+        } finally {
+            if (!controller.signal.aborted) setSearching(false);
+        }
+    };
     const recommendTools = async () => {
         setRecommendStatus('loading');
         setRecommendMessage('');
+        setRecommendations(null);
         try {
-            const result = await runOperation({ kind: 'tool-recommendation', label: '수업 도구 추천', phase: 'upstageWaiting', cancelable: true, model: 'configured-generation-model' }, async ({ signal }) => {
+            const result = await runOperation({ kind: 'tool-recommendation', label: '수업 도구 추천', phase: 'upstageWaiting', cancelable: true }, async ({ signal }) => {
                 const response = await fetch('/api/recommend-tools', {
-                    method: 'POST', signal,
-                    headers: { 'Content-Type': 'application/json' },
+                    method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ lessonIntent: value.intent, schoolLevel: value.schoolLevel, grade: value.grade, subject: value.displaySubject || value.subject }),
                 });
                 return { body: await response.json(), ok: response.ok };
             });
             if (!result) { setRecommendStatus('idle'); return; }
-            if (!result.ok) {
-                setRecommendStatus('error');
-                setRecommendMessage(result.body?.message || '도구를 추천하지 못했습니다. 다시 시도해주세요.');
-                return;
-            }
-            setRecommendations(result.body.tools ?? []);
+            if (!result.ok) throw new Error();
+            const items = result.body.tools.filter(item => item.search?.verified);
+            setRecommendations({ scope, items });
             setRecommendStatus('done');
         } catch {
             setRecommendStatus('error');
-            setRecommendMessage('도구를 추천하지 못했습니다. 다시 시도해주세요.');
+            setRecommendMessage('도구를 추천하지 못했습니다. 도구 이름을 직접 검색해 보세요.');
         }
     };
-
-    const addRecommendedTool = name => {
-        const current = tools.trim();
-        if (current.includes(name)) return;
-        onChange(next => ({ ...next, teachingTools: current ? `${current}, ${name}` : name, error: '' }));
+    const add = item => {
+        if (!query) {
+            setError('');
+            apply(item.name, item.search);
+            return;
+        }
+        const next = query + ', ' + item.name;
+        if (!toolNames(next).length) { setError('한 번에 도구 이름을 3개까지 담을 수 있습니다.'); return; }
+        edit(next);
+        search(next);
     };
-
+    const canSuggest = value.intent?.trim().length >= 2 && value.schoolLevel;
+    const items = recommendations?.scope === scope ? recommendations.items : null;
     return <section className="teaching-tools" aria-label="수업 때 사용할 도구">
-        <label>수업 때 사용할 도구 및 추가 사항 <span className="optional">선택</span>
-            <textarea aria-label="수업 때 사용할 도구 및 추가 사항" rows="3" value={tools} onChange={event => onChange({ ...value, teachingTools: event.target.value, error: '' })} placeholder="예: 스노클(Snorkl)로 학생이 말로 설명한 내용을 녹화해요"/>
-            <small>수업에서 쓸 AI·에듀테크 도구나 준비물을 적어주세요. 적으면 그 도구를 검색해 실제 기능을 확인한 뒤 지도안과 학습지에 반영합니다.</small>
-        </label>
-        <p className="teaching-tools__status" role="status">
-            {searching ? <span className="review-badge">도구를 검색하는 중…</span>
-                : !query ? null
-                    : evidence.verified ? <span className="review-badge">{SOURCE_LABELS[evidence.source] ?? '검색으로 확인한 도구입니다.'}</span>
-                        : <span className="review-badge review-badge--warning">미검증 도구 · 검색으로 확인하지 못했습니다. 기능을 직접 확인해주세요.</span>}
-        </p>
+        <label htmlFor="lesson-tool-names">수업에 쓸 도구 <span className="optional">선택</span></label>
+        <div className="tool-search-row">
+            <input id="lesson-tool-names" type="text" value={tools} maxLength={200} aria-describedby="tool-search-hint"
+                onChange={event => edit(event.target.value)} placeholder="예) 패들렛, 캔바"
+                onKeyDown={event => {
+                    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                    event.preventDefault();
+                    if (query && !searching && !active) search();
+                }}/>
+            <button type="button" className="secondary-button" disabled={!query || searching || active} onClick={() => search()}>
+                {searching ? '검색 중…' : '도구 검색'}
+            </button>
+        </div>
+        <p className="tool-search-hint" id="tool-search-hint">검색하거나 추천받으면 도구 이름을 네이버와 카카오에 보냅니다. 학생 정보는 넣지 마세요.</p>
+        {error && <p className="form-alert" role="alert">{error}</p>}
+        {query && !error && <p className="teaching-tools__status" role="status">
+            {searching ? '수업에 쓸 자료를 찾고 있어요.'
+                : evidence.query !== query ? '검색을 누르면 관련 자료를 지도안 작성에 참고합니다.'
+                    : evidence.verified ? '관련 자료를 찾았습니다. 수업에 필요한 기능이 있는지 원문에서 확인하세요.'
+                        : '도구와 맞는 자료를 찾지 못했습니다. 이름을 확인하거나 검색 없이 계속하세요.'}
+        </p>}
+        {!searching && links?.query === query && <Sources results={links.results}/>}
         <div className="teaching-tools__action">
-            <button type="button" className="secondary-button" disabled={!value.intent?.trim() || !value.schoolLevel || recommendStatus === 'loading'} onClick={recommendTools}>
+            <button type="button" className="secondary-button" disabled={!canSuggest || searching || active || recommendStatus === 'loading'} onClick={recommendTools}>
                 {recommendStatus === 'loading' ? '찾는 중…' : '수업 내용에 맞는 도구 추천받기'}
             </button>
         </div>
+        {!canSuggest && <p className="tool-search-hint">수업할 내용을 먼저 적으면 도구를 추천받을 수 있습니다.</p>}
         {recommendMessage && <p className="form-alert" role="alert">{recommendMessage}</p>}
-        {recommendStatus === 'done' && !recommendations.length && <p className="recommendation-note">추천할 도구를 찾지 못했습니다. 사용할 도구를 직접 적어주세요.</p>}
-        {!!recommendations.length && <>
-            <p className="recommendation-note">입력한 수업 내용에 맞는 도구입니다. 검색으로 확인한 내용을 보고 직접 선택해주세요.</p>
-            <ul className="teaching-tools__list">{recommendations.map(item => <li key={item.name}>
-                <span>
-                    <strong>{item.name}</strong>
-                    {!item.search?.verified && <span className="review-badge review-badge--warning">미검증</span>}
-                    <small>{item.reason}</small>
-                    {item.search?.results?.[0]?.url && <small><a href={item.search.results[0].url} target="_blank" rel="noreferrer noopener">{item.search.results[0].url}</a></small>}
-                </span>
-                <button type="button" className="secondary-button" onClick={() => addRecommendedTool(item.name)}>담기</button>
-            </li>)}</ul>
-        </>}
+        {items?.length === 0 && <p className="recommendation-note">관련 자료가 있는 도구를 찾지 못했습니다. 사용할 도구를 직접 적어 주세요.</p>}
+        {!!items?.length && <ul className="teaching-tools__list">{items.map(item => {
+            const added = toolNames(query).includes(item.name);
+            return <li key={item.name}>
+                <div><strong>{item.name}</strong><small>{item.reason}</small>
+                    <details><summary>검색 자료 보기</summary><Sources results={item.search.results}/></details>
+                </div>
+                <button type="button" className="secondary-button" disabled={added || searching || active}
+                    aria-label={item.name + (added ? ' 담김' : ' 담기')} onClick={() => add(item)}>{added ? '담김' : '담기'}</button>
+            </li>;
+        })}</ul>}
     </section>;
 }

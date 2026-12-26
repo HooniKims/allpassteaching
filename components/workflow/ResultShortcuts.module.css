@@ -1,0 +1,26 @@
+.shortcuts, .regenerate {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.settings { margin-top: 16px; }
+.settings summary {
+    min-height: 44px;
+    padding: 10px 0;
+    color: var(--color-action-hover);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.settings > section { margin-top: 8px; }
+.hint, .regenerate p { margin: 0; color: var(--color-muted); font-size: 14px; }
+.regenerate { justify-content: space-between; }
+@media (max-width: 600px) {
+    .shortcuts button, .regenerate button { width: 100%; }
+}
+@media print {
+    .shortcuts, .settings, .regenerate { display: none; }
+}

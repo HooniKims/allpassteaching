@@ -1,10 +1,14 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { recommendWorksheetFormat, worksheetFormatById, worksheetFormats } from '@/lib/worksheet-formats';
 import { worksheetQuestionTypes } from '@/lib/worksheet-schema';
 import { sourceHash } from '@/lib/source-hash';
 import { downloadFilename } from '@/lib/download-filename';
+import { LessonSource } from './LessonSource.jsx';
 import { WorksheetEditor } from './WorksheetEditor.jsx';
+import { DocumentDownloads } from './DocumentDownloads.jsx';
+import downloadStyles from './DocumentDownloads.module.css';
+import styles from './ResultShortcuts.module.css';
 import { OperationBusyError, useOperation } from './OperationProvider.jsx';
 import { instructionModelTypeLabel, isInstructionDesignFramework } from '@/data/instruction-models';
 
@@ -39,6 +43,7 @@ function upgradeWorksheet(value, lessonPlan) {
 
 export function WorksheetStage({ lessonPlan, value, onChange }) {
     const { active: operationActive, runOperation } = useOperation();
+    const resultRef = useRef(null);
     const recommended = recommendWorksheetFormat(lessonPlan.instructionModel);
     const designFramework = isInstructionDesignFramework(lessonPlan.instructionModel);
     const instructionModelLabel = instructionModelTypeLabel(lessonPlan.instructionModel);
@@ -71,21 +76,49 @@ export function WorksheetStage({ lessonPlan, value, onChange }) {
     };
     const download = async (kind, suffix, format) => {
         try {
-            await runOperation({ kind: 'worksheet-export', label: `${suffix} 학습지 ${format.toUpperCase()} 저장`, phase: 'serverWaiting', cancelable: true }, ({ signal }) => downloadWorkflowFile(kind, format, upgradedValue, downloadFilename(upgradedValue.document.title, suffix, format), signal));
+            const label = kind === 'worksheet-teacher' ? '교사용 학습지와 답안' : '학생용 학습지';
+            await runOperation({ kind: 'worksheet-export', label: `${label} ${format.toUpperCase()} 저장`, phase: 'serverWaiting', cancelable: true }, ({ signal }) => downloadWorkflowFile(kind, format, upgradedValue, downloadFilename(upgradedValue.document.title, suffix, format), signal));
         } catch (error) { if (!(error instanceof OperationBusyError)) setStatus({ type: 'error', message: error.message }); }
     };
-    return <section className="workflow-stage workflow-stage--wide">
-        <header className="workflow-stage__header"><div><p className="eyebrow">2단계 · 학습지</p><h1>{designFramework ? '설계 틀과 학습 활동에 맞는 학습지를 만들어요' : '수업 흐름에 맞는 학습지를 만들어요'}</h1><p>{designFramework ? '설계 점검의 의도와 실제 학생 활동, 성취기준을 학생이 직접 기록할 문항으로 구성합니다.' : '수업 모형의 사고 과정과 성취기준을 학생이 직접 기록할 문항으로 구성합니다.'}</p></div></header>
-        <section className="worksheet-request" aria-label="학습지 생성 설정">
+    const settings = <section className="worksheet-request" aria-label="학습지 생성 설정">
             <div className="worksheet-request__grid">
                 <div className="worksheet-format-field"><label><span>학습지 형식</span><select aria-label="학습지 형식" value={selectedFormatId} onChange={event => setSelectedFormatId(event.target.value)}>{worksheetFormats.map(format => <option key={format.id} value={format.id}>{format.name}</option>)}</select></label><section className="worksheet-format-guidance" aria-label="선택한 학습지 형식 안내" aria-live="polite"><p><strong>선택한 형식은 이렇게 써요</strong><span>{selectedFormat.easyDescription}</span></p><p><strong>현재 추천</strong><span>{recommended.name}</span></p><p><strong>추천 기준</strong><span>선택한 {instructionModelLabel}과 연결해 둔 기본 형식입니다. 성취기준과 추가 요구사항은 생성 내용에 반영하지만, 현재 추천을 바꾸지는 않습니다.</span></p></section></div>
                 <label>학습지 추가 요구사항<textarea aria-label="학습지 추가 요구사항" rows="4" value={generationRequest.additionalRequirements} onChange={event => setGenerationRequest(current => ({ ...current, additionalRequirements: event.target.value }))} placeholder="예: 그래프 해석 근거 문항을 넣어 주세요."/></label>
             </div>
             <fieldset className="question-type-picker"><legend>포함할 문항 유형</legend><p>필요한 유형을 하나 이상 선택하세요. AI 생성 후에도 유형과 내용을 바꿀 수 있습니다.</p><div>{worksheetQuestionTypes.map(type => <label key={type.id}><input type="checkbox" checked={generationRequest.questionTypes.includes(type.id)} onChange={() => toggleType(type.id)}/><span>{type.label}</span></label>)}</div></fieldset>
-            <button type="button" disabled={status.type === 'loading' || operationActive} onClick={generate}>{value ? '요청 내용으로 다시 생성' : '학습지 생성하기'}</button>
-        </section>
-        {stale && <p className="stale-notice" role="status"><strong>이전 지도안으로 생성됨</strong><span>지도안이 바뀌었습니다. 현재 편집본은 유지되며 다시 생성할 수 있습니다.</span></p>}
+            {value && <p className={styles.hint}>다시 만들면 지금까지 고친 문항과 예시 답안이 새 내용으로 바뀝니다.</p>}
+            <button type="button" className={value ? 'secondary-button' : undefined} disabled={status.type === 'loading' || operationActive} onClick={generate}>{value ? '요청 내용으로 다시 생성' : '학습지 생성하기'}</button>
+        </section>;
+
+    return <section className="workflow-stage workflow-stage--wide">
+        <header className="workflow-stage__header"><div>
+            <p className="eyebrow">2단계 · 학습지</p>
+            <h1>{designFramework ? '설계 틀과 학습 활동에 맞는 학습지를 만들어요' : '수업 흐름에 맞는 학습지를 만들어요'}</h1>
+            <p>{upgradedValue ? '학생용에는 문제만, 교사용에는 예시 답안도 담겨요. 미리보기 아래에서 문항과 답안을 고칠 수 있어요.'
+                : designFramework ? '설계 점검의 의도와 실제 학생 활동, 성취기준을 학생이 직접 기록할 문항으로 구성합니다.' : '수업 모형에 맞는 형식을 골라 두었어요. 필요한 문항 유형을 선택하고 학습지를 만들어 보세요.'}</p>
+        </div></header>
+        {upgradedValue && <div className={styles.shortcuts}>
+            <button type="button" onClick={() => {
+                resultRef.current.focus({ preventScroll: true });
+                resultRef.current.scrollIntoView?.({ block: 'start' });
+            }}>학생용·교사용 학습지 보기</button>
+        </div>}
+        {lessonPlan.sourceKind === 'direct' && <LessonSource lessonPlan={lessonPlan}/>}
+        {upgradedValue ? <details className={styles.settings}>
+            <summary>형식과 문항 유형을 바꿔 다시 만들기</summary>
+            {settings}
+        </details> : settings}
+        {stale && <p className="stale-notice" role="status"><strong>{lessonPlan.sourceKind === 'direct' ? '이전 주제와 성취기준으로 만든 학습지입니다.' : '이전 지도안으로 생성됨'}</strong><span>지금까지 편집한 내용은 그대로 남아 있습니다. 바뀐 수업 내용으로 다시 만들 수 있습니다.</span></p>}
         {status.message && <p className={`status-line status-line--${status.type}`} role={status.type === 'error' ? 'alert' : 'status'}>{status.message}</p>}
-        {upgradedValue && <><div className="stage-document-head"><div><span className="status-pill">AI 초안</span><strong>{upgradedValue.formatName}</strong><p>{upgradedValue.selectionReason}</p></div><div className="stage-document-actions"><button type="button" className="secondary-button" disabled={operationActive} onClick={() => download('worksheet-student', '학생용', 'pdf')}>학생용 PDF</button><button type="button" className="secondary-button" disabled={operationActive} onClick={() => download('worksheet-student', '학생용', 'hwpx')}>학생용 HWPX</button><button type="button" className="secondary-button" disabled={operationActive} onClick={() => download('worksheet-teacher', '교사용-답안', 'pdf')}>교사용 PDF</button><button type="button" className="secondary-button" disabled={operationActive} onClick={() => download('worksheet-teacher', '교사용-답안', 'hwpx')}>교사용 HWPX</button></div></div><WorksheetEditor value={upgradedValue} onChange={onChange}/></>}
+        {upgradedValue && <>
+            <div className="stage-document-head" ref={resultRef} tabIndex={-1} role="group" aria-label="학생용·교사용 학습지 저장">
+                <div><span className="status-pill">AI 초안</span><strong>{upgradedValue.formatName}</strong><p>{upgradedValue.selectionReason}</p></div>
+                <div className={`stage-document-actions ${downloadStyles.worksheetActions}`}>
+                    <DocumentDownloads label="학생용" disabled={operationActive} onSave={format => download('worksheet-student', '학생용', format)}/>
+                    <DocumentDownloads label="교사용" disabled={operationActive} onSave={format => download('worksheet-teacher', '교사용-답안', format)}/>
+                </div>
+            </div>
+            <WorksheetEditor value={upgradedValue} onChange={onChange}/>
+        </>}
     </section>;
 }

@@ -36,3 +36,12 @@ test('괄호가 있는 중학교 사회 코드를 교과 내 영역과 함께 �
         { code: '9사(일사)08-01', subjectArea: '일반사회' },
     ]);
 });
+
+test('미적분과 영어의 로마 숫자 과목명을 구분하고 수식의 전용 글자를 복원한다', () => {
+    const math = extractStandards('### Page 121\n[12미적Ⅰ-02-03] 함수 \ue0fd\ue047\ue0fc\ue0f2(\ue0f2은 양의 정수)의 도함수를 구할 수 있다.', { subject: '수학', sourceFile: 'math.md' });
+    expect(math).toEqual([expect.objectContaining({
+        code: '12미적Ⅰ-02-03', text: '함수 y=xⁿ(n은 양의 정수)의 도함수를 구할 수 있다.', schoolLevel: 'high', sourcePage: 121,
+    })]);
+    const english = extractStandards('[12영Ⅱ-02-03] 목적에 맞게 글을 쓴다.', { subject: '영어', sourceFile: 'english.md' });
+    expect(english[0].code).toBe('12영Ⅱ-02-03');
+});

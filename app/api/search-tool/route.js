@@ -1,3 +1,4 @@
+import { toolNames } from '@/lib/tool-query';
 import { z } from 'zod';
 import { searchTeachingTool, TOOL_SEARCH_LIMITS } from '@/lib/tool-search';
 
@@ -14,6 +15,9 @@ export async function POST(request) {
     }
     const parsed = requestSchema.safeParse(body);
     if (!parsed.success) return Response.json({ code: 'invalid_request', issues: parsed.error.issues }, { status: 400 });
+    if (!toolNames(parsed.data.query).length) return Response.json({
+        code: 'invalid_tool_name', message: '이름이나 연락처를 빼고 도구 이름만 적어 주세요. 여러 개면 쉼표로 3개까지 구분해 주세요.',
+    }, { status: 400 });
     // 검색 경로가 모두 막혀도 오류 대신 미검증 결과를 돌려주어 지도안 작성은 계속할 수 있게 합니다.
-    return Response.json({ tool: await searchTeachingTool(parsed.data.query) });
+    return Response.json({ tool: await searchTeachingTool(parsed.data.query) }, { headers: { 'Cache-Control': 'no-store' } });
 }

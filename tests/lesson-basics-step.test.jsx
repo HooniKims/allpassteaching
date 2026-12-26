@@ -57,7 +57,44 @@ test('does not advance without required lesson information', async () => {
     const user = userEvent.setup();
     render(<LessonPlanWorkspace />);
     await user.click(screen.getByRole('button', { name: '성취기준 찾기' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('필수 정보를 확인해주세요');
+    expect(screen.getByRole('alert')).toHaveTextContent('학년을 선택하면 과목을 고를 수 있어요.');
+    expect(screen.getByLabelText('학년')).toHaveFocus();
+    expect(screen.getByLabelText('학년')).toHaveAccessibleDescription('학년을 선택하면 과목을 고를 수 있어요.');
+});
+
+test('바로 만들기와 직접 고르기를 안내하고 선택하지 않은 과목과 수업 내용으로 차례로 이동한다', async () => {
+    const user = userEvent.setup();
+    render(<LessonPlanWorkspace/>);
+    expect(screen.getByText(/바로 만들면 성취기준과 수업 모형을 자동으로 골라요/)).toBeVisible();
+    const quick = screen.getByRole('button', { name: '지도안 바로 만들기' });
+    await user.selectOptions(screen.getByLabelText('학년'), '2');
+    await user.click(quick);
+    expect(screen.getByLabelText('과목')).toHaveFocus();
+    await user.selectOptions(screen.getByLabelText('과목'), '국어');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(quick);
+    expect(screen.getByLabelText('수업할 개념 및 내용')).toHaveFocus();
+    expect(screen.getByRole('alert')).toHaveTextContent('두 글자 이상');
+    await user.type(screen.getByLabelText('수업할 개념 및 내용'), '주장과 근거 구별하기');
+    expect(screen.getByLabelText('수업할 개념 및 내용')).not.toHaveAttribute('aria-invalid');
+    await user.click(screen.getByLabelText('융합 수업'));
+    await user.click(screen.getByRole('button', { name: '성취기준 찾기' }));
+    expect(screen.getByLabelText('연계 교과')).toHaveFocus();
+});
+
+test('직접 입력한 과목을 공식 과목에 연결하는 순서와 빠진 항목을 안내한다', async () => {
+    const user = userEvent.setup();
+    render(<BasicsHarness initialValue={{ ...legacyBasics, schoolLevel: 'middle', grade: '1' }}/>);
+    await user.selectOptions(screen.getByLabelText('과목'), '__custom__');
+    expect(screen.getByText(/수업 내용과 과목 이름을 적으면/)).toBeVisible();
+    await user.type(screen.getByLabelText('수업할 개념 및 내용'), '근거를 찾아 제시한다');
+    const next = screen.getByRole('button', { name: '성취기준 찾기' });
+    await user.click(next);
+    expect(screen.getByLabelText('직접 입력 과목')).toHaveFocus();
+    await user.type(screen.getByLabelText('직접 입력 과목'), '미디어 이해');
+    await user.click(next);
+    expect(screen.getByRole('button', { name: '관련 공식 과목 찾기' })).toHaveFocus();
+    expect(screen.getByRole('alert')).toHaveTextContent('관련 공식 과목 찾기');
 });
 
 test('lets a teacher choose both subjects for an integrated lesson on the first step', async () => {
@@ -151,6 +188,24 @@ test('school grade changes the available elementary subjects', async () => {
     expect(screen.getByRole('option', { name: '실과' })).toBeInTheDocument();
 });
 
+test('공통수학1에서 공통수학2로 바꾸면 이전 과목에서 선택한 성취기준을 비운다', async () => {
+    const user = userEvent.setup();
+    render(<LessonPlanWorkspace/>);
+    await user.selectOptions(screen.getByLabelText('학교급'), 'high');
+    await user.selectOptions(screen.getByLabelText('학년'), '1');
+    await user.selectOptions(screen.getByLabelText('과목'), '공통수학1');
+    await user.type(screen.getByLabelText('수업할 개념 및 내용'), '다항식 알아보기');
+    await user.click(screen.getByRole('button', { name: '성취기준 찾기' }));
+    await user.click(screen.getByRole('checkbox', { name: /10공수1-01-01/ }));
+    expect(screen.getByRole('button', { name: /수업 설계 선택/ })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: '이전' }));
+    await user.selectOptions(screen.getByLabelText('과목'), '공통수학2');
+    await user.click(screen.getByRole('button', { name: '성취기준 찾기' }));
+    expect(screen.queryByText('10공수1-01-01')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /10공수2-01-01/ })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: /수업 설계 선택/ })).toBeDisabled();
+});
+
 test('keeps date and period metadata in the generation request', async () => {
     const user = userEvent.setup();
     const basics = { ...generationDraft.basics, metadata: { date: '2026-07-11', period: '3', place: '과학실', className: '5학년 1반', teacherName: '김교사' } };
@@ -211,11 +266,11 @@ test('ignores a late generation response after navigating back', async () => {
     await user.click(await screen.findByRole('button', { name: '지도안 생성하기' }));
     await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
     await user.click(screen.getByRole('button', { name: '이전' }));
-    expect(screen.getByRole('heading', { name: '수업의 흐름이나 설계 틀을 선택해주세요' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '어떻게 수업할까요?' })).toBeInTheDocument();
 
     await act(async () => { pending.resolve(Response.json({ plan: makeGeneratedPlan() })); await pending.promise; });
 
-    expect(screen.getByRole('heading', { name: '수업의 흐름이나 설계 틀을 선택해주세요' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '어떻게 수업할까요?' })).toBeInTheDocument();
 });
 
 test('aborts an active generation request when the workspace unmounts', async () => {

@@ -1,37 +1,20 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LessonPlanWorkspace } from '@/components/lesson-plan/LessonPlanWorkspace.jsx';
-import { clearDraft } from '@/lib/draft-store';
+import { clearDraft, loadDraft, saveDraft } from '@/lib/draft-store';
 import { clearWorkflow, createEmptyWorkflow, loadWorkflow, saveWorkflow } from '@/lib/workflow-store';
-import { normalizeRecordTargetBytes } from '@/lib/record-length';
-import { workflowProcessStatuses } from '@/lib/workflow-lineage';
+import { displayStatuses, entryOptions, preferredEntry, selectEntry } from '@/lib/workflow-entry';
+import { sourceHash } from '@/lib/source-hash';
+import { prepareMaterials, refreshAssessmentRequest } from '@/lib/linked-materials';
+import { MaterialActions } from './MaterialActions.jsx';
+import { ProjectStage } from './ProjectStage.jsx';
+import { IndependentGrading } from './IndependentGrading.jsx';
+import { IndependentRecords } from './IndependentRecords.jsx';
+import { createSourceDraft, DirectSourceForm } from './DirectSourceForm.jsx';
 import { reviseSubmission } from '@/lib/grading-generation.js';
-import { removeStudentFromProject, replaceProjectRoster } from '@/lib/student-roster.js';
 import { ProcessTabs, teachingProcesses } from './ProcessTabs.jsx';
-import { WorkflowPrerequisite } from './WorkflowPrerequisite.jsx';
-import { WorksheetStage } from './WorksheetStage.jsx';
-import { AssessmentStage } from './AssessmentStage.jsx';
-import { OcrGradingStage } from './OcrGradingStage.jsx';
-import { RecordsStage } from './RecordsStage.jsx';
 import { SubmissionFileProvider, useSubmissionFiles } from './SubmissionFileProvider.jsx';
-import { OperationProvider } from './OperationProvider.jsx';
-
-const prerequisiteContent = {
-    worksheet: { title: '먼저 지도안을 완성해주세요', description: '학습지는 지도안의 성취기준, 활동, 수업 설계를 바탕으로 만듭니다.', actionLabel: '지도안으로 이동', target: 'lesson' },
-    assessment: { title: '먼저 지도안을 완성해주세요', description: '수행평가와 루브릭은 지도안의 성취기준과 학습 활동이 필요합니다.', actionLabel: '지도안으로 이동', target: 'lesson' },
-    grading: { title: '먼저 수행평가와 루브릭을 완성해주세요', description: '학생 제출물은 교사가 확인한 루브릭을 기준으로 채점합니다.', actionLabel: '수행평가로 이동', target: 'assessment' },
-    records: { title: '먼저 학생별 채점 결과를 승인해주세요', description: '세특은 승인된 수행 증거만 사용해 작성합니다.', actionLabel: 'OCR·채점으로 이동', target: 'grading' },
-};
-
-function StagePlaceholder({ process }) {
-    const copy = {
-        worksheet: ['학습지', '지도안과 수업 설계에 맞는 학습지를 생성하고 편집합니다.'],
-        assessment: ['수행평가', '성취기준에 맞는 수행과제와 4수준 루브릭을 만듭니다.'],
-        grading: ['OCR·채점', '학생 PDF를 일괄 처리하고 루브릭 근거를 검토합니다.'],
-        records: ['세특', '승인된 수행 증거로 과목별 세부능력 및 특기사항을 작성합니다.'],
-    }[process];
-    return <section className="workflow-stage"><p className="eyebrow">{copy[0]}</p><h1>{copy[0]} 작업 공간</h1><p>{copy[1]}</p></section>;
-}
+import { OperationProvider, useOperation } from './OperationProvider.jsx';
 
 function detachRestoredSubmissionFiles(project) {
     return {
@@ -50,6 +33,12 @@ function detachRestoredSubmissionFiles(project) {
 function TeachingWorkflowContent() {
     const submissionFiles = useSubmissionFiles();
     const [project, setProject] = useState(createEmptyWorkflow);
+    const { active, runOperation, dismissNotice } = useOperation();
+    const [direct, setDirect] = useState(createEmptyWorkflow);
+    const [mode, setMode] = useState({});
+    const [sourceDrafts, setSourceDrafts] = useState({});
+    const [studentKey, setStudentKey] = useState(0);
+    const [materialError, setMaterialError] = useState('');
     const [hydrated, setHydrated] = useState(false);
     const [confirmClear, setConfirmClear] = useState(false);
     const [confirmNewWorkspace, setConfirmNewWorkspace] = useState(false);
@@ -58,21 +47,92 @@ function TeachingWorkflowContent() {
     const newWorkspaceDialogRef = useRef(null);
     const processTopRef = useRef(null);
     useEffect(() => {
-        setProject(detachRestoredSubmissionFiles(loadWorkflow() ?? createEmptyWorkflow()));
+        const loaded = detachRestoredSubmissionFiles(loadWorkflow() ?? createEmptyWorkflow());
+        const draft = loadDraft();
+        setProject({ ...loaded, lessonSnapshot: loaded.lessonSnapshot?.plan && !draft?.plan ? loaded.lessonSnapshot : draft ?? loaded.lessonSnapshot });
         setHydrated(true);
     }, []);
     useEffect(() => {
         if (!hydrated) return;
-        const timer = setTimeout(() => saveWorkflow(project), 120);
-        return () => clearTimeout(timer);
+        const persist = () => {
+            window.removeEventListener('pagehide', persist);
+            if (!saveWorkflow(project)) setStorageError('이 브라우저에 저장하지 못했습니다. 사이트 데이터 설정과 남은 용량을 확인해 주세요.');
+        };
+        const timer = setTimeout(persist, 120);
+        window.addEventListener('pagehide', persist);
+        return () => {
+            clearTimeout(timer);
+            window.removeEventListener('pagehide', persist);
+        };
     }, [hydrated, project]);
-    const onLessonDraftChange = useCallback(lessonSnapshot => setProject(current => ({ ...current, lessonSnapshot })), []);
-    const statuses = useMemo(() => workflowProcessStatuses(project), [project]);
+    const onLessonDraftChange = useCallback(lessonSnapshot => setProject(current => ({
+        ...current, lessonSnapshot,
+        assessmentRequest: refreshAssessmentRequest(current.lessonSnapshot?.plan, lessonSnapshot.plan, current.assessmentRequest),
+    })), []);
+    const statuses = useMemo(() => displayStatuses(project, direct, mode), [project, direct, mode]);
     const activeProcess = project.activeProcess;
     const activeProcessLabel = teachingProcesses.find(item => item.id === activeProcess)?.label ?? '현재 프로세스';
-    const prerequisite = statuses[activeProcess] === 'prerequisite' ? prerequisiteContent[activeProcess] : null;
+    const options = useMemo(() => entryOptions(activeProcess, project, direct), [activeProcess, project, direct]);
+    const entry = selectEntry(options, mode[activeProcess]);
+    const editingSource = sourceDrafts[activeProcess];
+    const setSourceDraft = draft => setSourceDrafts(prev => ({ ...prev, [activeProcess]: draft }));
+    const standalone = entry === 'direct';
+    const current = standalone ? direct : project;
+    const source = standalone && activeProcess === 'worksheet' ? direct.worksheetSource : current.lessonSnapshot?.plan;
+    const isDocument = ['worksheet', 'assessment'].includes(activeProcess);
+    const choose = (process, nextMode) => {
+        if (active) return;
+        dismissNotice();
+        setMaterialError('');
+        setConfirmClear(false);
+        const preferred = nextMode ?? preferredEntry(activeProcess, process, entry, mode[process]);
+        setMode(prev => ({ ...prev, [activeProcess]: entry, [process]: preferred }));
+        setProject(prev => ({ ...prev, activeProcess: process }));
+        if (activeProcess === 'lesson' && process !== activeProcess && project.lessonSnapshot?.basics
+            && (project.lessonSnapshot.plan || project.lessonSnapshot.basics.intent)) saveDraft(project.lessonSnapshot);
+        if (process !== activeProcess) processTopRef.current?.scrollIntoView?.({ block: 'start' });
+    };
+    const saveNow = next => setStorageError(saveWorkflow(next) ? '' : '이 브라우저에 저장하지 못했습니다. 사이트 데이터 설정을 확인해 주세요.');
+    const prepare = async (plan, fromWorksheet = false) => {
+        const target = fromWorksheet ? direct : project;
+        const change = fromWorksheet ? setDirect : setProject;
+        setMaterialError('');
+        try {
+            await runOperation({ kind: 'linked-materials', label: '수업 자료 이어 만들기', phase: 'upstageWaiting',
+                cancelable: true, fallbackRangeSeconds: [30, 180] }, controls => prepareMaterials({
+                    plan, worksheet: target.worksheet, design: target.assessmentDesign, assessment: target.assessment,
+                    settings: refreshAssessmentRequest(target.lessonSnapshot?.plan, plan, target.assessmentRequest),
+                    apply: patch => change(prev => ({
+                        ...prev, ...patch, ...(fromWorksheet ? { lessonSnapshot: { plan } } : {}),
+                    })),
+                }, controls));
+        } catch (error) {
+            setMaterialError(error.message || '완료한 자료는 남아 있습니다. 다시 시도해 주세요.');
+        }
+    };
+    const selectSource = next => {
+        if (activeProcess === 'worksheet') setDirect(prev => ({ ...prev, worksheetSource: next }));
+        else {
+            const changed = source && sourceHash(source) !== sourceHash(next);
+            if (changed && (direct.submissions.length || direct.records.length)) {
+                if (!window.confirm('수업 내용을 바꾸면 따로 만든 수행평가의 답안과 채점·세특이 지워집니다. 지도안에 연결한 자료는 유지됩니다. 계속할까요?')) return;
+                submissionFiles.removeMany(direct.submissions.map(item => item.id));
+            }
+            setDirect(prev => ({
+                ...prev, lessonSnapshot: { plan: next },
+                assessmentRequest: refreshAssessmentRequest(prev.lessonSnapshot?.plan, next, prev.assessmentRequest),
+                ...(changed && { submissions: [], records: [] }),
+                ...(changed && prev.assessment?.approved && { assessment: { ...prev.assessment, approved: false } }),
+            }));
+        }
+        processTopRef.current?.scrollIntoView?.({ block: 'start' });
+        setSourceDraft(null);
+    };
     const clearStudentData = () => {
+        dismissNotice();
         submissionFiles.clear();
+        setDirect(prev => ({ ...prev, submissions: [], records: [] }));
+        setStudentKey(value => value + 1);
         const nextProject = { ...project, submissions: [], records: [] };
         setProject(nextProject);
         setConfirmClear(false);
@@ -90,63 +150,72 @@ function TeachingWorkflowContent() {
         }
     }, [confirmNewWorkspace]);
     const startNewWorkspace = () => {
+        dismissNotice();
         submissionFiles.clear();
         const draftCleared = clearDraft();
         const workflowCleared = clearWorkflow();
         const storageCleared = draftCleared && workflowCleared;
+        setDirect(createEmptyWorkflow());
+        setMode({});
+        setSourceDrafts({});
+        setMaterialError('');
+        setConfirmClear(false);
         setProject(createEmptyWorkflow());
         setLessonWorkspaceKey(current => current + 1);
         setConfirmNewWorkspace(false);
         setStorageError(storageCleared ? '' : '브라우저 저장소를 완전히 지우지 못했습니다. 브라우저의 사이트 데이터 설정을 확인한 뒤 다시 시도해주세요.');
     };
-    const updateSubmissions = useCallback(updater => setProject(current => {
-        const submissions = typeof updater === 'function' ? updater(current.submissions) : updater;
-        const submissionIds = new Set(submissions.map(item => item.id));
-        return { ...current, submissions, records: current.records.filter(record => submissionIds.has(record.submissionId)) };
-    }), []);
-    const updateRecords = useCallback(updater => setProject(current => ({ ...current, records: typeof updater === 'function' ? updater(current.records) : updater })), []);
-    const updateRecordTargetBytes = useCallback(value => setProject(current => ({ ...current, recordTargetBytes: normalizeRecordTargetBytes(value) })), []);
-    const updateStudents = useCallback(updater => setProject(current => replaceProjectRoster(current, typeof updater === 'function' ? updater(current.students) : updater)), []);
-    const deleteStudent = useCallback(studentId => {
-        const submissionIds = [];
-        for (const item of project.submissions) if (item.studentId === studentId) submissionIds.push(item.id);
-        submissionFiles.removeMany(submissionIds);
-        const nextProject = removeStudentFromProject(project, studentId);
-        setProject(nextProject);
-        setStorageError(saveWorkflow(nextProject) ? '' : '브라우저 저장소에 변경 내용을 저장하지 못했습니다. 브라우저의 사이트 데이터 설정을 확인한 뒤 다시 시도해주세요.');
-    }, [project, submissionFiles]);
     const scrollToProcessTop = () => {
         processTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         document.getElementById(`process-tab-${activeProcess}`)?.focus({ preventScroll: true });
     };
     return <div className="teaching-workflow">
-        <div ref={processTopRef}><ProcessTabs activeProcess={activeProcess} statuses={statuses} onChange={next => setProject(current => ({ ...current, activeProcess: next }))}/></div>
-        <div className="workflow-toolbar"><p>현재 작업은 이 브라우저의 로컬 저장소에 저장됩니다. 공용 기기에서는 <span className="nowrap">새 작업 시작</span>으로 지워주세요.</p>{storageError && <p className="form-alert" role="alert">{storageError}</p>}<button type="button" className="secondary-button" onClick={() => { setStorageError(''); setConfirmNewWorkspace(true); }}>새 작업 시작</button></div>
+        <div ref={processTopRef}><ProcessTabs activeProcess={activeProcess} statuses={statuses} onChange={next => choose(next)}/></div>
+        <div className="workflow-toolbar"><p>연결한 작업은 이 브라우저에 저장됩니다. 공용 기기에서는 <span className="nowrap">새 작업 시작</span>으로 지워주세요.</p>{storageError && <p className="form-alert" role="alert">{storageError}</p>}<button type="button" className="secondary-button" disabled={active} onClick={() => { setStorageError(''); setConfirmNewWorkspace(true); }}>새 작업 시작</button></div>
         <dialog ref={newWorkspaceDialogRef} className="workspace-reset-dialog" role="alertdialog" aria-labelledby="new-workspace-title" onCancel={event => { event.preventDefault(); setConfirmNewWorkspace(false); }}>
             <h2 id="new-workspace-title">새 작업 시작 확인</h2><p>현재 지도안, 학습지, 수행평가, 학생 명단과 채점·세특 기록을 모두 지웁니다. 이 작업은 되돌릴 수 없습니다.</p>
             <div><button type="button" className="secondary-button" autoFocus onClick={() => setConfirmNewWorkspace(false)}>취소</button><button type="button" className="danger-button" onClick={startNewWorkspace}>모든 작업 지우고 새로 시작</button></div>
         </dialog>
         {activeProcess === 'lesson'
-            ? <div id="process-panel-lesson" role="tabpanel" aria-labelledby="process-tab-lesson"><LessonPlanWorkspace key={lessonWorkspaceKey} onDraftChange={onLessonDraftChange}/></div>
+            ? <div id="process-panel-lesson" role="tabpanel" aria-labelledby="process-tab-lesson">{hydrated && <LessonPlanWorkspace key={lessonWorkspaceKey}
+                initialDraft={project.lessonSnapshot?.basics ? project.lessonSnapshot : undefined}
+                onDraftChange={onLessonDraftChange} onPrepare={prepare}
+                canBundle={!project.assessment && !project.assessmentDesign && !project.worksheet}>
+                <MaterialActions project={project} prepare={prepare} error={materialError} go={process => choose(process, 'linked')}/>
+            </LessonPlanWorkspace>}</div>
             : <main className="workflow-stage-shell" aria-label={`${activeProcessLabel} 작업 영역`}>
                 <div id={`process-panel-${activeProcess}`} role="tabpanel" aria-labelledby={`process-tab-${activeProcess}`}>
-                    {prerequisite
-                        ? <WorkflowPrerequisite {...prerequisite} onAction={() => setProject(current => ({ ...current, activeProcess: prerequisite.target }))}/>
-                        : activeProcess === 'worksheet'
-                            ? <WorksheetStage lessonPlan={project.lessonSnapshot.plan} value={project.worksheet} onChange={worksheet => setProject(current => ({ ...current, worksheet }))}/>
-                            : activeProcess === 'assessment'
-                                ? <AssessmentStage lessonPlan={project.lessonSnapshot.plan} design={project.assessmentDesign} value={project.assessment} request={project.assessmentRequest} onDesignChange={assessmentDesign => setProject(current => ({ ...current, assessmentDesign }))} onRequestChange={assessmentRequest => setProject(current => ({ ...current, assessmentRequest }))} onChange={assessment => setProject(current => ({ ...current, assessment }))}/>
-                                : activeProcess === 'grading'
-                                    ? <OcrGradingStage assessment={project.assessment} students={project.students} submissions={project.submissions} records={project.records} onStudentsChange={updateStudents} onDeleteStudent={deleteStudent} onChange={updateSubmissions}/>
-                                    : activeProcess === 'records'
-                                        ? <RecordsStage lessonPlan={project.lessonSnapshot.plan} assessment={project.assessment} students={project.students} submissions={project.submissions} records={project.records} recordTargetBytes={project.recordTargetBytes} onTargetBytesChange={updateRecordTargetBytes} onChange={updateRecords}/>
-                                        : <StagePlaceholder process={activeProcess}/>
-                    }
+                    <div className="source-switch">
+                        {options.length > 1 && <div role="group" aria-label="자료 선택">{options.map(item =>
+                            <button key={item.id} type="button" aria-pressed={entry === item.id} disabled={active}
+                                onClick={() => choose(activeProcess, item.id)}>{item.label}</button>)}</div>}
+                        {entry === 'manual' && mode[activeProcess] && mode[activeProcess] !== entry && options.length > 1 &&
+                            <span role="status">{activeProcess === 'grading'
+                                ? '방금 보던 수업의 수행평가를 아직 확인하지 않아 직접 입력 화면을 열었습니다.'
+                                : '방금 보던 수업의 승인된 채점 결과가 없어 관찰 메모 화면을 열었습니다.'}</span>}
+                        {entry !== 'linked' && <span>{entry === 'manual'
+                            ? '이 화면을 벗어나면 직접 입력한 자료가 사라집니다.'
+                            : '따로 만든 자료는 새로고침하거나 탭을 닫으면 사라집니다.'}</span>}
+                        {standalone && isDocument && source && <button type="button" className="secondary-button" disabled={active}
+                            onClick={() => setSourceDraft(editingSource ? null : createSourceDraft(source))}>{editingSource ? '수정 취소' : '주제와 성취기준 수정'}</button>}
+                        {options.length === 1 && <button className="secondary-button" type="button"
+                            onClick={() => choose(isDocument ? 'lesson' : activeProcess === 'grading' ? 'assessment' : 'grading')}>
+                            {isDocument ? '지도안으로 이동' : activeProcess === 'grading' ? '수행평가로 이동' : 'OCR·채점으로 이동'}
+                        </button>}
+                    </div>
+                    {entry === 'manual' ? activeProcess === 'grading'
+                        ? <IndependentGrading key={studentKey}/> : <IndependentRecords key={studentKey}/>
+                        : standalone && isDocument && (!source || editingSource)
+                            ? <DirectSourceForm key={activeProcess} process={activeProcess} initialSource={source}
+                                draft={editingSource} onDraftChange={setSourceDraft} onReady={selectSource}/>
+                            : <ProjectStage key={entry + activeProcess} process={activeProcess} project={current} plan={source}
+                                setProject={standalone ? setDirect : setProject} saveNow={standalone ? undefined : saveNow}
+                                prepare={standalone ? plan => prepare(plan, true) : prepare} error={materialError} go={process => choose(process, entry)}/>}
                 </div>
                 {(activeProcess === 'grading' || activeProcess === 'records') && <aside className="privacy-panel" aria-label="학생 자료 보관 안내">
-                    <p><strong>학생 자료 보호</strong><br/>PDF 원본은 저장하지 않습니다. <span className="nowrap">학생 이름·OCR·채점·세특은</span> 이 브라우저의 로컬 저장소에 보관됩니다. 공용 기기에서는 <span className="nowrap">새 작업 시작</span>으로 지워주세요.</p>
-                    {!confirmClear && <button type="button" className="danger-button" onClick={() => setConfirmClear(true)}>학생 제출·채점·세특 모두 지우기</button>}
-                    {confirmClear && <div className="privacy-panel__confirm" role="alert"><span>PDF 연결, OCR, 채점, 세특을 모두 삭제할까요? 공용 학생 명단은 유지됩니다.</span><button type="button" className="danger-button" onClick={clearStudentData}>제출·채점·세특 삭제 확인</button><button type="button" className="secondary-button" onClick={() => setConfirmClear(false)}>취소</button></div>}
+                    <p><strong>학생 자료 보호</strong><br/>PDF 원본은 저장하지 않습니다. <span className="nowrap">연결한 수업의 학생 이름·OCR·채점·세특은</span> 이 브라우저의 로컬 저장소에 보관됩니다. 공용 기기에서는 <span className="nowrap">새 작업 시작</span>으로 지워주세요.</p>
+                    {!confirmClear && <button type="button" className="danger-button" disabled={active} onClick={() => setConfirmClear(true)}>학생 제출·채점·세특 모두 지우기</button>}
+                    {confirmClear && <div className="privacy-panel__confirm" role="alert"><span>연결한 자료와 따로 만든 자료의 PDF 연결, OCR, 채점, 세특을 모두 삭제할까요? 공용 학생 명단은 유지됩니다.</span><button type="button" className="danger-button" onClick={clearStudentData}>제출·채점·세특 삭제 확인</button><button type="button" className="secondary-button" onClick={() => setConfirmClear(false)}>취소</button></div>}
                 </aside>}
             </main>}
         <div className="workflow-back-to-top"><button type="button" className="secondary-button" aria-label={`${activeProcessLabel} 맨 위로`} onClick={scrollToProcessTop}>맨 위로</button></div>

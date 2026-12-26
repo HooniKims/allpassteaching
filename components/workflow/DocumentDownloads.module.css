@@ -1,0 +1,61 @@
+.saves[role="group"] {
+    display: grid;
+    flex: 1 1 770px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+}
+
+.downloads, .menu {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.downloads, .formats {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.downloads button, .menu button {
+    word-break: keep-all;
+}
+
+.menu > button {
+    margin-left: auto;
+    padding-inline: 8px;
+}
+
+@media (min-width: 801px) {
+    .worksheetActions {
+        flex-direction: column;
+        align-items: flex-end;
+    }
+}
+
+@media (max-width: 800px) {
+    .downloads {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+    }
+
+    .downloads button:first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 600px) {
+    .menu {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .menu .formats {
+        width: 100%;
+    }
+
+    .formats select {
+        flex: 1;
+        min-width: 0;
+    }
+}

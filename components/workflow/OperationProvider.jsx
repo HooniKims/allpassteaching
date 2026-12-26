@@ -7,6 +7,7 @@ import { OperationOverlay } from './OperationOverlay.jsx';
 const fallbackOperations = {
     active: false,
     cancelActive: () => {},
+    dismissNotice: () => {},
     runOperation: async (_config, task) => {
         const controller = new AbortController();
         return task({ signal: controller.signal, setPhase: () => {}, update: () => {} });
@@ -43,7 +44,11 @@ export function OperationProvider({ children }) {
     const showNotice = useCallback(next => {
         clearTimeout(noticeTimerRef.current);
         setNotice(next);
-        noticeTimerRef.current = setTimeout(() => setNotice(null), 7_000);
+        noticeTimerRef.current = setTimeout(() => setNotice(null), next.kind === 'success' ? 2_500 : 7_000);
+    }, []);
+    const dismissNotice = useCallback(() => {
+        clearTimeout(noticeTimerRef.current);
+        setNotice(null);
     }, []);
     useEffect(() => () => {
         clearTimeout(focusTimerRef.current);
@@ -170,7 +175,7 @@ export function OperationProvider({ children }) {
         const timer = setInterval(() => setNow(Date.now()), 250);
         return () => clearInterval(timer);
     }, [visible]);
-    const value = useMemo(() => ({ active: busy, cancelActive: cancel, runBatchOperation, runOperation }), [busy, cancel, runBatchOperation, runOperation]);
+    const value = useMemo(() => ({ active: busy, cancelActive: cancel, dismissNotice, runBatchOperation, runOperation }), [busy, cancel, dismissNotice, runBatchOperation, runOperation]);
     return <OperationContext.Provider value={value}>
         <div className={visible ? 'operation-host operation-host--busy' : 'operation-host'} aria-busy={visible} inert={visible ? true : undefined}>{children}</div>
         {visible && operation?.status === 'running' && (

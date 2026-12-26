@@ -25,12 +25,12 @@ test('Given any active process When the teacher selects 맨 위로 Then the proc
     expect(screen.getByRole('tab', { name: /지도안/ })).toHaveFocus();
 });
 
-test('opens every process but explains the missing prerequisite in context', async () => {
+test('opens a worksheet directly without a lesson', async () => {
     const user = userEvent.setup();
     render(<TeachingWorkflow/>);
 
     await user.click(screen.getByRole('tab', { name: /학습지/ }));
-    expect(screen.getByRole('heading', { name: '먼저 지도안을 완성해주세요' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /학습지/, level: 1 })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '지도안으로 이동' })).toBeEnabled();
     expect(screen.getByRole('main', { name: '학습지 작업 영역' })).toBeInTheDocument();
 });

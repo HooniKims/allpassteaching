@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { lessonPlanSchema } from '@/lib/lesson-plan-schema';
+import { teachingSourceSchema } from '@/lib/direct-source';
 import { approvedAssessmentSchema } from '@/lib/assessment-schema';
 import { storedGradingSchema } from '@/lib/grading-schema';
 import { canonicalGradingProvenance } from '@/lib/grading-evidence';
@@ -52,7 +52,7 @@ const recordContextSchema = z.object({
     token: z.string().regex(/^[a-f0-9]{64}$/),
 }).strict();
 const requestSchema = z.object({
-    lessonPlan: lessonPlanSchema, assessment: approvedAssessmentSchema, roster: z.array(studentSchema).min(1).max(50),
+    lessonPlan: teachingSourceSchema, assessment: approvedAssessmentSchema, roster: z.array(studentSchema).min(1).max(50),
     recordContext: recordContextSchema, student: studentSchema, submission: submissionSchema,
     targetBytes: z.number().int().min(MIN_RECORD_TARGET_BYTES).max(MAX_RECORD_TARGET_BYTES).optional(),
     targetLength: z.number().int().min(MIN_RECORD_TARGET_BYTES).max(1000).optional(),
@@ -76,6 +76,11 @@ function parseRecord(content, targetBytes, evidence) {
         const issues = [];
         parsedClaims.data.claims.forEach((claim, index) => {
             if (claim.criterionIds.some(id => !allowedIds.has(id))) issues.push({ path: ['claims', index, 'criterionIds'], message: '승인된 평가영역 id만 연결해야 합니다.' });
+            if (claim.kind !== 'revision' && claim.criterionIds.some(id =>
+                !claim.evidenceQuotes.some(item => item.criterionId === id)
+                || !claim.sourceRefs.some(item => item.criterionId === id))) {
+                issues.push({ path: ['claims', index, 'criterionIds'], message: '각 평가영역의 직접 인용과 원본 위치를 같은 평가영역끼리 연결해 주세요.' });
+            }
             claim.evidenceQuotes.forEach((citation, citationIndex) => {
                 const criterion = evidence.criteria.find(item => item.criterionId === citation.criterionId);
                 const revision = evidence.growthEvidence.find(item => item.criterionId === citation.criterionId)?.revisionEvidence;
@@ -85,7 +90,9 @@ function parseRecord(content, targetBytes, evidence) {
             claim.sourceRefs.forEach((citation, citationIndex) => {
                 const criterion = evidence.criteria.find(item => item.criterionId === citation.criterionId);
                 const revision = evidence.growthEvidence.find(item => item.criterionId === citation.criterionId)?.revisionEvidence;
-                const allowedRefs = [...(criterion?.sourceRefs ?? []), revision?.beforeSourceRef, revision?.afterSourceRef].filter(Boolean);
+                const allowedRefs = claim.kind === 'revision'
+                    ? [revision?.beforeSourceRef, revision?.afterSourceRef].filter(Boolean)
+                    : criterion?.sourceRefs ?? [];
                 if (!claim.criterionIds.includes(citation.criterionId) || !allowedRefs.some(ref => ref.elementId === citation.elementId && ref.page === citation.page)) issues.push({ path: ['claims', index, 'sourceRefs', citationIndex], message: '주장에 연결한 원본 위치는 승인된 근거와 일치해야 합니다.' });
             });
             const linkedGrowth = claim.criterionIds.some(id => growthIds.has(id));
@@ -155,19 +162,26 @@ export async function POST(request) {
     }
     if (!gradingIsCurrent(input.assessment, input.submission)) return json({ code: 'stale_grading', message: '현재 수행평가로 다시 채점하고 승인해주세요.' }, { status: 409 });
     const evidence = recordEvidenceBundle(input.assessment, input.submission);
+    const timing = { timeoutMs: 60000, deadline: Date.now() + 275_000 };
     try {
-        const first = await chatContent({ messages: recordMessages(input), timeoutMs: 60000 });
+        const first = await chatContent({ messages: recordMessages(input), ...timing });
         let checked = parseRecord(first, input.targetBytes, evidence);
         if (!checked.success) {
-            const repaired = await chatContent({ messages: repairRecordMessages(input, checked.value, checked.issues), timeoutMs: 60000 });
+            const repaired = await chatContent({ messages: repairRecordMessages(input, checked.value, checked.issues), ...timing });
             checked = parseRecord(repaired, input.targetBytes, evidence);
         }
         // 길이 초과만 남은 실패는 하드 실패 대신 인용을 유지한 채 본문만 줄이는 압축 재시도로 복구한다.
         if (!checked.success && checked.issues.every(issue => issue.path?.[0] === 'text' && String(issue.message).includes('이내로 작성'))) {
-            const compressed = await chatContent({ messages: compressRecordMessages(input, checked.value), timeoutMs: 60000 });
+            const compressed = await chatContent({ messages: compressRecordMessages(input, checked.value), ...timing });
             checked = parseRecord(compressed, input.targetBytes, evidence);
         }
-        if (!checked.success) return json({ code: 'invalid_generation', message: '세특 초안의 길이와 기록 문체를 복구하지 못했습니다.', issues: publicValidationIssues(checked.issues) }, { status: 422 });
+        if (!checked.success) return json({
+            code: 'invalid_generation',
+            message: checked.issues.some(issue => issue.path?.[0] === 'claims')
+                ? '세특 문장과 승인한 채점 근거의 연결을 확인하지 못했습니다. 채점 근거를 확인한 뒤 다시 만들어 주세요.'
+                : '세특 초안이 분량이나 기록 문체에 맞지 않습니다. 분량을 확인한 뒤 다시 만들어 주세요.',
+            issues: publicValidationIssues(checked.issues),
+        }, { status: 422 });
         return json({ record: checked.data });
     } catch (error) {
         if (error instanceof UpstageError) return json({ code: error.code, message: error.message }, { status: error.status });

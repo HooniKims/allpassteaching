@@ -101,7 +101,7 @@ test('treats an empty Tavily result set as a miss and tries the fallback', async
         calls.push(String(url));
         return String(url).includes('tavily') ? okResponse({ results: [] }) : okResponse(duckDuckGoHtml);
     };
-    const result = await searchTeachingTool('없는도구', { fetchImpl, apiKey: 'test-key' });
+    const result = await searchTeachingTool('스노클', { fetchImpl, apiKey: 'test-key' });
     expect(calls).toHaveLength(2);
     expect(result.source).toBe(TOOL_SEARCH_SOURCES.duckduckgo);
 });

@@ -6,13 +6,14 @@ import { createGenerationSnapshot, hasGenerationInputChanged } from '@/lib/lesso
 import { sanitizeLessonSnapshot } from '@/lib/workflow-storage-allowlist';
 import { generationDraft } from './fixtures/lesson-plan.mjs';
 
-afterEach(() => { vi.restoreAllMocks(); delete process.env.TAVILY_API_KEY; delete process.env.UPSTAGE_API_KEY; });
+afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); delete process.env.TAVILY_API_KEY; delete process.env.UPSTAGE_API_KEY; });
 
 const jsonRequest = (path, body) => new Request(`http://localhost${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const tavilyResponse = () => new Response(JSON.stringify({ results: [{ title: 'Snorkl', url: 'https://snorkl.app', content: '학생이 말과 그림으로 설명한 내용을 녹화하고 AI 피드백을 받는 도구' }] }), { status: 200 });
 const completion = value => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(value) } }] }), { status: 200 });
 
 test('returns the searched tool evidence for a teacher-typed tool', async () => {
+    vi.stubEnv('TEACHING_SEARCH_MODE', 'legacy');
     process.env.TAVILY_API_KEY = 'test-key';
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(tavilyResponse());
     const response = await searchTool(jsonRequest('/api/search-tool', { query: '스노클(Snorkl)' }));
@@ -37,6 +38,7 @@ test('rejects an empty tool query', async () => {
 
 test('verifies every recommended tool with a search so invented names are visible', async () => {
     process.env.UPSTAGE_API_KEY = 'test-key';
+    vi.stubEnv('TEACHING_SEARCH_MODE', 'legacy');
     process.env.TAVILY_API_KEY = 'test-key';
     vi.spyOn(globalThis, 'fetch').mockImplementation(async url => {
         if (String(url).includes('upstage')) return completion({ tools: [{ name: 'Snorkl', reason: '학생이 설명한 내용을 녹화해 확인합니다.' }, { name: '없는도구', reason: '지어낸 도구입니다.' }] });
@@ -49,6 +51,7 @@ test('verifies every recommended tool with a search so invented names are visibl
     expect(body.tools).toHaveLength(2);
     expect(body.tools[0]).toMatchObject({ name: 'Snorkl' });
     expect(body.tools[0].search.verified).toBe(true);
+    expect(body.tools[1].search.verified).toBe(false);
 });
 
 test('marks a recommended tool unverified when no search path confirms it', async () => {

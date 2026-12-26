@@ -3,7 +3,7 @@ import path from 'node:path';
 import { instructionModels } from '../data/instruction-models.js';
 import { labelInstructionModelActivities, validateInstructionModelAlignment } from '../lib/instruction-model-alignment.js';
 import { lessonPlanSchema } from '../lib/lesson-plan-schema.js';
-import { chatContent, UpstageError } from '../lib/upstage/client.js';
+import { chatContent, UpstageError, resolveUpstageModel } from '../lib/upstage/client.js';
 import { lessonPlanMessages, repairLessonPlanMessages } from '../lib/upstage/prompts.js';
 
 const envCandidates = ['.env', path.resolve(process.cwd(), '../..', '.env')];
@@ -19,7 +19,7 @@ for (const envPath of envCandidates) {
 
 const sampleModelIds = (process.env.INSTRUCTION_MODEL_SAMPLE_IDS || 'direct,inquiry,cooperative,project,discussion')
     .split(',').map(value => value.trim()).filter(Boolean);
-const apiModel = process.env.UPSTAGE_MODEL || 'solar-pro3';
+const apiModel = resolveUpstageModel();
 
 function sampleDraft(instructionModel) {
     return {

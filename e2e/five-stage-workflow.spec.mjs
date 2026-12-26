@@ -82,6 +82,13 @@ async function expectPdfDownload(page, action, expectedText) {
     return document.getPageCount();
 }
 
+async function saveAssessmentPdf(page, label) {
+    const format = page.getByRole('combobox', { name: `${label} 저장 형식`, exact: true });
+    const menu = page.locator('.save-menu').filter({ has: format });
+    await format.selectOption('pdf');
+    await menu.getByRole('button', { name: '저장', exact: true }).click();
+}
+
 async function expectLessonExports(page) {
     for (const format of ['hwpx', 'docx', 'pdf']) {
         await page.getByLabel('내보내기 형식').selectOption(format);
@@ -202,11 +209,12 @@ test('지도안에서 세특까지 두 학생의 5단계 흐름을 완주한다'
     await page.getByRole('button', { name: 'AI로 수행평가 초안 만들기' }).click();
     await expect(page.getByLabel('과제명')).toHaveValue('식물 기관 탐구 보고서 만들기');
     await page.getByRole('button', { name: '이 설계로 수행평가지 만들기' }).click();
+    await page.getByText('학생 문항·표지 자세히 보고 고치기', { exact: true }).click();
     await expect(page.getByRole('region', { name: '학생이 작성할 수행평가지 미리보기' })).toContainText('뿌리, 줄기, 잎에서 관찰한 특징을 표에 기록하세요.');
     await page.getByRole('button', { name: '수행평가·루브릭 확인 완료' }).click();
-    expect(await expectPdfDownload(page, () => page.getByRole('button', { name: '학생 안내문 PDF 저장' }).click(), makeVisualAssessment().cover.title)).toBe(1);
-    expect(await expectPdfDownload(page, () => page.getByRole('button', { name: '제출용 수행평가지 PDF 저장' }).click(), '뿌리, 줄기, 잎에서 관찰한 특징을 표에 기록하세요.')).toBeGreaterThan(0);
-    expect(await expectPdfDownload(page, () => page.getByRole('button', { name: '안내문과 수행평가지 전체 PDF 저장' }).click(), makeVisualAssessment().task.title)).toBeGreaterThan(1);
+    expect(await expectPdfDownload(page, () => saveAssessmentPdf(page, '학생 안내문'), makeVisualAssessment().cover.title)).toBe(1);
+    expect(await expectPdfDownload(page, () => saveAssessmentPdf(page, '수행평가지'), '뿌리, 줄기, 잎에서 관찰한 특징을 표에 기록하세요.')).toBeGreaterThan(0);
+    expect(await expectPdfDownload(page, () => saveAssessmentPdf(page, '안내문+평가지 전체'), makeVisualAssessment().task.title)).toBeGreaterThan(1);
     await page.getByRole('region', { name: '학생이 작성할 수행평가지 미리보기' }).screenshot({ path: '.omo/evidence/task-12-assessment-student-activity.png' });
     await page.screenshot({ path: '.omo/evidence/task-11-assessment.png', fullPage: true });
 
@@ -264,7 +272,7 @@ test('지도안에서 세특까지 두 학생의 5단계 흐름을 완주한다'
     }
 
     await page.getByRole('tab', { name: /세특/ }).click();
-    await expect(page.getByLabel('세특 분량 선택')).toHaveValue('700');
+    await expect(page.getByLabel('세특 분량 선택')).toHaveValue('1000');
     await page.getByLabel('세특 분량 선택').selectOption('custom');
     await page.getByLabel('직접 입력 분량(byte)').fill('850');
     await page.getByLabel('직접 입력 분량(byte)').press('Tab');

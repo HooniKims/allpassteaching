@@ -13615,7 +13615,7 @@
   },
   {
     "code": "10공수2-01-07",
-    "text": "원점, 축, 축, 직선 에 대한 대칭이동을 탐구하고, 실생활과 연결하여 문제를 해결할 수 있다.",
+    "text": "원점, x축, y축, 직선 y=x에 대한 대칭이동을 탐구하고, 실생활과 연결하여 문제를 해결할 수 있다.",
     "subject": "수학",
     "sourceFile": "book_08_mathematics_curriculum.md",
     "sourcePage": 71,
@@ -13723,7 +13723,7 @@
   },
   {
     "code": "10공수2-03-04",
-    "text": "유리함수   의 그래프를 그릴 수 있고, 그 그래프의 성질을 탐구할 수 있다.",
+    "text": "유리함수 y=(ax+b)/(cx+d)의 그래프를 그릴 수 있고, 그 그래프의 성질을 탐구할 수 있다.",
     "subject": "수학",
     "sourceFile": "book_08_mathematics_curriculum.md",
     "sourcePage": 73,
@@ -13732,7 +13732,7 @@
   },
   {
     "code": "10공수2-03-05",
-    "text": "무리함수  의 그래프를 그릴 수 있고, 그 그래프의 성질을 탐구할 수 있다.",
+    "text": "무리함수 y=√(ax+b)+c의 그래프를 그릴 수 있고, 그 그래프의 성질을 탐구할 수 있다.",
     "subject": "수학",
     "sourceFile": "book_08_mathematics_curriculum.md",
     "sourcePage": 73,
@@ -13948,7 +13948,7 @@
   },
   {
     "code": "10기수2-01-07",
-    "text": "원점, 축, 축, 직선 에 대한 대칭이동을 이해하고, 실생활과 연결할 수 있다.",
+    "text": "원점, x축, y축, 직선 y=x에 대한 대칭이동을 이해하고, 실생활과 연결할 수 있다.",
     "subject": "수학",
     "sourceFile": "book_08_mathematics_curriculum.md",
     "sourcePage": 90,
@@ -14029,7 +14029,7 @@
   },
   {
     "code": "10기수2-03-04",
-    "text": "유리함수  의 그래프를 그릴 수 있고, 그 그래프의 성질을 탐구할 수 있다.",
+    "text": "유리함수 y=k/x의 그래프를 그릴 수 있고, 그 그래프의 성질을 탐구할 수 있다.",
     "subject": "수학",
     "sourceFile": "book_08_mathematics_curriculum.md",
     "sourcePage": 92,
@@ -14038,7 +14038,7 @@
   },
   {
     "code": "10기수2-03-05",
-    "text": "무리함수  의 그래프를 그릴 수 있고, 그 그래프의 성질을 탐구할 수 있다.",
+    "text": "무리함수 y=√(kx)의 그래프를 그릴 수 있고, 그 그래프의 성질을 탐구할 수 있다.",
     "subject": "수학",
     "sourceFile": "book_08_mathematics_curriculum.md",
     "sourcePage": 92,
@@ -14155,7 +14155,7 @@
   },
   {
     "code": "12경수03-02",
-    "text": "역행렬의 뜻을 알고, ×  행렬의 역행렬을 구할 수 있다.",
+    "text": "역행렬의 뜻을 알고, 2×2 행렬의 역행렬을 구할 수 있다.",
     "subject": "수학",
     "sourceFile": "book_08_mathematics_curriculum.md",
     "sourcePage": 180,
@@ -14443,7 +14443,7 @@
   },
   {
     "code": "12대수03-02",
-    "text": "등차수열의 뜻을 알고, 일반항, 첫째항부터 제항까지의 합을 구할 수 있다.",
+    "text": "등차수열의 뜻을 알고, 일반항, 첫째항부터 제n항까지의 합을 구할 수 있다.",
     "subject": "수학",
     "sourceFile": "book_08_mathematics_curriculum.md",
     "sourcePage": 108,
@@ -14452,7 +14452,7 @@
   },
   {
     "code": "12대수03-03",
-    "text": "등비수열의 뜻을 알고, 일반항, 첫째항부터 제항까지의 합을 구할 수 있다.",
+    "text": "등비수열의 뜻을 알고, 일반항, 첫째항부터 제n항까지의 합을 구할 수 있다.",
     "subject": "수학",
     "sourceFile": "book_08_mathematics_curriculum.md",
     "sourcePage": 108,
@@ -14470,7 +14470,7 @@
   },
   {
     "code": "12대수03-05",
-    "text": "여러 가지 수열의 첫째항부터 제항까지의 합을 구하는 방법을 설명할 수 있다.",
+    "text": "여러 가지 수열의 첫째항부터 제n항까지의 합을 구하는 방법을 설명할 수 있다.",
     "subject": "수학",
     "sourceFile": "book_08_mathematics_curriculum.md",
     "sourcePage": 108,
@@ -14492,6 +14492,393 @@
     "subject": "수학",
     "sourceFile": "book_08_mathematics_curriculum.md",
     "sourcePage": 108,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-01-01",
+    "text": "함수의 극한의 뜻을 알고, 이를 설명할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 120,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-01-02",
+    "text": "함수의 극한에 대한 성질을 이해하고, 함수의 극한값을 구할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 120,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-01-03",
+    "text": "함수의 연속을 극한으로 탐구하고 이해한다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 120,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-01-04",
+    "text": "연속함수의 성질을 이해하고, 이를 활용하여 문제를 해결할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 120,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-02-01",
+    "text": "미분계수를 이해하고, 이를 구할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 121,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-02-02",
+    "text": "함수의 미분가능성과 연속성의 관계를 설명하고, 이를 활용할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 121,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-02-03",
+    "text": "함수 y=xⁿ(n은 양의 정수)의 도함수를 구할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 121,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-02-04",
+    "text": "함수의 실수배, 합, 차, 곱의 미분법을 알고, 다항함수의 도함수를 구할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 121,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-02-05",
+    "text": "미분계수와 접선의 기울기의 관계를 이해하고, 접선의 방정식을 구할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 121,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-02-06",
+    "text": "함수에 대한 평균값 정리를 설명하고, 이를 활용할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 121,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-02-07",
+    "text": "함수의 증가와 감소, 극대와 극소를 판정하고 설명할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 121,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-02-08",
+    "text": "함수의 그래프의 개형을 그릴 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 121,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-02-09",
+    "text": "방정식과 부등식에 대한 문제를 해결할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 121,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-02-10",
+    "text": "미분을 속도와 가속도에 대한 문제에 활용하고, 그 유용성을 인식할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 121,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-03-01",
+    "text": "부정적분의 뜻을 알고, 이를 설명할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 122,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-03-02",
+    "text": "함수의 실수배, 합, 차의 부정적분을 알고, 다항함수의 부정적분을 구할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 122,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-03-03",
+    "text": "정적분의 개념을 탐구하고, 그 성질을 이해한다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 122,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-03-04",
+    "text": "부정적분과 정적분의 관계를 이해하고, 다항함수의 정적분을 구할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 122,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-03-05",
+    "text": "곡선으로 둘러싸인 도형의 넓이에 대한 문제를 해결할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 122,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅰ-03-06",
+    "text": "적분을 속도와 거리에 대한 문제에 활용하고, 그 유용성을 인식할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 122,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-01-01",
+    "text": "수열의 수렴, 발산의 뜻을 알고, 이를 판정할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 150,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-01-02",
+    "text": "수열의 극한에 대한 성질을 이해하고, 이를 활용하여 극한값을 구하는 방법을 설명할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 150,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-01-03",
+    "text": "등비수열의 수렴, 발산을 판정하고, 수렴하는 경우 그 극한값을 구할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 150,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-01-04",
+    "text": "급수의 수렴, 발산의 뜻을 알고, 이를 판정할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 150,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-01-05",
+    "text": "등비급수의 합을 구하고, 이를 활용할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 150,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-02-01",
+    "text": "지수함수와 로그함수의 극한을 구하고 미분할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 151,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-02-02",
+    "text": "삼각함수의 덧셈정리를 설명하고, 이를 활용할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 151,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-02-03",
+    "text": "삼각함수의 극한을 구하고, 사인함수와 코사인함수를 미분할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 151,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-02-04",
+    "text": "함수의 몫을 미분할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 151,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-02-05",
+    "text": "합성함수를 미분할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 151,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-02-06",
+    "text": "매개변수로 나타낸 함수를 미분할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 151,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-02-07",
+    "text": "음함수와 역함수를 미분할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 151,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-02-08",
+    "text": "다양한 곡선의 접선의 방정식을 구할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 151,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-02-09",
+    "text": "함수의 그래프의 개형을 그릴 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 151,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-02-10",
+    "text": "방정식과 부등식에 대한 문제를 해결할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 151,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-02-11",
+    "text": "미분을 속도와 가속도에 대한 문제에 활용하고, 그 유용성을 인식할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 151,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-03-01",
+    "text": "y=xⁿ(n은 실수), 지수함수, 삼각함수의 부정적분과 정적분을 구할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 152,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-03-02",
+    "text": "치환적분법을 이해하고, 이를 활용할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 152,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-03-03",
+    "text": "부분적분법을 이해하고, 이를 활용할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 152,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-03-04",
+    "text": "정적분과 급수의 합 사이의 관계를 탐구하고 이해한다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 152,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-03-05",
+    "text": "곡선으로 둘러싸인 도형의 넓이에 대한 문제를 해결할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 152,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-03-06",
+    "text": "입체도형의 부피에 대한 문제를 해결할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 152,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12미적Ⅱ-03-07",
+    "text": "적분을 속도와 거리에 대한 문제에 활용하고, 그 유용성을 인식할 수 있다.",
+    "subject": "수학",
+    "sourceFile": "book_08_mathematics_curriculum.md",
+    "sourcePage": 152,
     "schoolLevel": "high",
     "gradeBand": "10-12"
   },
@@ -21368,6 +21755,303 @@
     "subject": "영어",
     "sourceFile": "book_14_english_curriculum.md",
     "sourcePage": 153,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-01-01",
+    "text": "말이나 글의 세부 정보를 파악한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 92,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-01-02",
+    "text": "말이나 글의 주제나 요지를 파악한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 92,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-01-03",
+    "text": "화자나 필자의 심정이나 의도를 추론한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 92,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-01-04",
+    "text": "말이나 글에서 일이나 사건의 논리적 관계를 파악한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 92,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-01-05",
+    "text": "말이나 글의 맥락을 바탕으로 어구나 문장의 함축적 의미를 추론한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 92,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-01-06",
+    "text": "말이나 글의 전개 방식이나 구조를 파악한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 92,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-01-07",
+    "text": "적절한 전략을 활용하여 다양한 매체로 된 말이나 글의 의미를 파악한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 92,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-01-08",
+    "text": "우리 문화 및 타 문화의 다양한 관점에 대해 포용하고 공감하는 태도를 가진다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 92,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-02-01",
+    "text": "사실적 정보를 말이나 글로 설명한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 95,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-02-02",
+    "text": "경험이나 계획 또는 일이나 사건을 말이나 글로 설명한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 95,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-02-03",
+    "text": "상대방을 배려하고 존중하는 태도로 자신의 의견이나 감정을 표현한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 95,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-02-04",
+    "text": "듣거나 읽은 내용을 말이나 글로 요약한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 95,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-02-05",
+    "text": "서신, 신청서, 지원서 등의 서식을 목적에 맞게 작성한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 95,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-02-06",
+    "text": "글의 구조나 내용 및 표현을 점검하고 쓰기 윤리를 준수하여 고쳐 쓴다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 95,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-02-07",
+    "text": "다양한 매체와 적절한 전략을 활용하여 정보를 창의적으로 전달한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 95,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅰ-02-08",
+    "text": "협력적이고 능동적으로 말하기나 쓰기 과업을 수행한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 95,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-01-01",
+    "text": "다양한 주제에 대한 말이나 글의 세부 정보를 파악한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 108,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-01-02",
+    "text": "말이나 글의 주제나 요지를 파악한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 108,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-01-03",
+    "text": "말이나 글에 나타난 화자, 필자, 인물 등의 심정이나 의도를 추론한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 108,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-01-04",
+    "text": "말이나 글에서 일이나 사건의 논리적 관계를 추론한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 108,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-01-05",
+    "text": "말이나 글의 맥락을 바탕으로 함축된 의미를 추론한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 108,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-01-06",
+    "text": "다양한 유형의 말이나 글의 전개 방식이나 구조를 파악한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 108,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-01-07",
+    "text": "적절한 전략을 적용하여 다양한 매체 자료의 말이나 글을 이해한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 108,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-01-08",
+    "text": "다양한 문화와 관점에 대해 포용하고 공감하는 태도를 가진다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 108,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-02-01",
+    "text": "다양한 주제에 대한 사실적 정보를 말이나 글로 설명한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 110,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-02-02",
+    "text": "지식과 경험을 활용하여 자신의 감상이나 느낌을 표현한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 110,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-02-03",
+    "text": "상대방을 배려하고 존중하는 태도로 자신의 의견이나 주장을 제시한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 110,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-02-04",
+    "text": "다양한 주제에 대해 듣거나 읽은 내용을 재구성하여 요약한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 110,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-02-05",
+    "text": "적절한 전략을 활용하여 논리적으로 대상을 설득한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 110,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-02-06",
+    "text": "자기소개서, 이력서, 보고서 등의 서식을 목적에 맞게 작성한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 110,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-02-07",
+    "text": "글을 쓰는 과정에서 글의 내용과 형식을 점검하고 쓰기 윤리를 준수하여 고쳐 쓴다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 110,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-02-08",
+    "text": "다양한 매체를 활용하여 정보를 창의적이고 효과적으로 전달한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 110,
+    "schoolLevel": "high",
+    "gradeBand": "10-12"
+  },
+  {
+    "code": "12영Ⅱ-02-09",
+    "text": "원활한 의견 교환을 위해 협력적이고 능동적으로 의사소통 활동에 참여한다.",
+    "subject": "영어",
+    "sourceFile": "book_14_english_curriculum.md",
+    "sourcePage": 110,
     "schoolLevel": "high",
     "gradeBand": "10-12"
   },

@@ -2,11 +2,13 @@ import { worksheetOutputSchema } from '@/lib/worksheet-schema';
 import { assessmentOutputSchema, assessmentRenderBudgetExceeded } from '@/lib/assessment-schema';
 import { buildWorkflowPdf, CoverPageOverflowError, WorkflowPdfLimitError } from '@/lib/export/workflow-pdf';
 import { buildWorkflowHwpx } from '@/lib/export/workflow-hwpx';
+import { asHwp, HWP_CONTENT_TYPE, hwpErrorResponse } from '@/lib/export/hwp.server';
 import { upgradeAssessmentStudentSheet } from '@/lib/assessment-student-sheet';
 
 const schemas = { worksheet: worksheetOutputSchema, 'worksheet-student': worksheetOutputSchema, 'worksheet-teacher': worksheetOutputSchema, assessment: assessmentOutputSchema, 'assessment-cover': assessmentOutputSchema, 'assessment-sheet': assessmentOutputSchema };
 const formats = {
     pdf: { build: buildWorkflowPdf, contentType: 'application/pdf' },
+    hwp: { build: asHwp(buildWorkflowHwpx), contentType: HWP_CONTENT_TYPE },
     hwpx: { build: buildWorkflowHwpx, contentType: 'application/hwp+zip' },
 };
 const MAX_WORKFLOW_EXPORT_REQUEST_BYTES = 500_000;
@@ -87,6 +89,7 @@ export async function POST(request, context) {
     } catch (error) {
         if (error instanceof CoverPageOverflowError) return Response.json({ code: 'cover_overflow', message: error.message }, { status: 422 });
         if (error instanceof WorkflowPdfLimitError) return assessmentTooLong();
+        if (format === 'hwp') return hwpErrorResponse();
         throw error;
     }
 }

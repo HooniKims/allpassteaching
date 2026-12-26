@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { lessonPlanSchema } from '@/lib/lesson-plan-schema';
+import { teachingSourceSchema } from '@/lib/direct-source';
 import { chatContent, UpstageError } from '@/lib/upstage/client';
 import { assessmentIntentSuggestionMessages } from '@/lib/workflow-prompts';
 
-const requestSchema = z.object({ lessonPlan: lessonPlanSchema, desiredResult: z.string().trim().min(1).max(5000) });
+const requestSchema = z.object({ lessonPlan: teachingSourceSchema, desiredResult: z.string().trim().min(1).max(5000) });
 const responseSchema = z.object({ evidenceOfSuccess: z.string().trim().min(1).max(5000), growthProcess: z.string().trim().min(1).max(5000) });
 
 export async function POST(request) {

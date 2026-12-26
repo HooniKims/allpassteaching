@@ -2,10 +2,12 @@ import { assessmentOutputSchema } from '@/lib/assessment-schema';
 import { parseBoundedJsonRequest, requestBoundaryError } from '@/lib/api-request-boundary';
 import { buildAssessmentRubricDocx, buildAssessmentRubricHwpx, buildAssessmentRubricXlsx } from '@/lib/export/assessment-rubric';
 import { buildWorkflowPdf, WorkflowPdfLimitError } from '@/lib/export/workflow-pdf';
+import { asHwp, HWP_CONTENT_TYPE, hwpErrorResponse } from '@/lib/export/hwp.server';
 
 const MAX_RUBRIC_EXPORT_REQUEST_BYTES = 500_000;
 const exporters = {
     pdf: { build: assessment => buildWorkflowPdf('assessment-rubric', assessment), type: 'application/pdf' },
+    hwp: { build: asHwp(buildAssessmentRubricHwpx), type: HWP_CONTENT_TYPE },
     hwpx: { build: buildAssessmentRubricHwpx, type: 'application/hwp+zip' },
     docx: { build: buildAssessmentRubricDocx, type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
     xlsx: { build: buildAssessmentRubricXlsx, type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
@@ -37,6 +39,7 @@ export async function POST(request, { params }) {
         bytes = await exporter.build(parsed.data);
     } catch (error) {
         if (error instanceof WorkflowPdfLimitError) return documentTooLong();
+        if (format === 'hwp') return hwpErrorResponse();
         throw error;
     }
     const filename = encodeRfc8187(`${rubricTitle(parsed.data)}.${format}`);

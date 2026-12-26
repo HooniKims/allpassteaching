@@ -219,31 +219,40 @@ test('keeps Standard evidence as teacher-review reference when Enhanced is not c
     expect(result.reviewReasons).toContain('enhanced_unavailable');
 });
 
-test('uses only the configured Enhanced model and mode after retaining a Standard reference', async () => {
+test('sends the PDF once when configured Enhanced analysis succeeds', async () => {
     process.env.UPSTAGE_API_KEY = 'test-key';
     process.env.UPSTAGE_DOCUMENT_PARSE_ENHANCED_MODEL = 'configured-enhanced-model';
     vi.stubGlobal('fetch', vi.fn()
-        .mockResolvedValueOnce(Response.json({ content: { text: '표준 참고' }, usage: { pages: 1 }, elements: [] }))
         .mockResolvedValueOnce(Response.json({ content: { text: 'Enhanced 참고' }, usage: { pages: 1 }, elements: [] })));
 
     const result = await parseDocument(new File(['%PDF-test'], '합성.pdf', { type: 'application/pdf' }), { visualAnalysis: true });
 
-    expect(fetch).toHaveBeenCalledTimes(2);
-    const enhancedBody = fetch.mock.calls[1][1].body;
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const enhancedBody = fetch.mock.calls[0][1].body;
     expect(enhancedBody.get('model')).toBe('configured-enhanced-model');
     expect(enhancedBody.get('mode')).toBe('enhanced');
     expect(result).toMatchObject({ ocrModel: 'configured-enhanced-model', ocrMode: 'enhanced', visualAnalysisStatus: 'enhanced_used' });
+});
+
+test('does not resend the document when the service rate-limits visual analysis', async () => {
+    process.env.UPSTAGE_API_KEY = 'test-key';
+    process.env.UPSTAGE_DOCUMENT_PARSE_ENHANCED_MODEL = 'document-parse';
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json({ error: { code: 'rate_limit' } }, { status: 429 })));
+    await expect(parseDocument(new File(['%PDF-test'], '합성.pdf', { type: 'application/pdf' }), { visualAnalysis: true }))
+        .rejects.toMatchObject({ code: 'rate_limit', status: 429 });
+    expect(fetch).toHaveBeenCalledTimes(1);
 });
 
 test('does not silently score Standard evidence when configured Enhanced fails', async () => {
     process.env.UPSTAGE_API_KEY = 'test-key';
     process.env.UPSTAGE_DOCUMENT_PARSE_ENHANCED_MODEL = 'configured-enhanced-model';
     vi.stubGlobal('fetch', vi.fn()
-        .mockResolvedValueOnce(Response.json({ content: { text: '표준 참고' }, usage: { pages: 1 }, elements: [] }))
-        .mockResolvedValueOnce(Response.json({ error: { code: 'enhanced_failed', message: 'raw upstream detail' } }, { status: 503 })));
+        .mockResolvedValueOnce(Response.json({ error: { code: 'enhanced_failed', message: 'raw upstream detail' } }, { status: 503 }))
+        .mockResolvedValueOnce(Response.json({ content: { text: '표준 참고' }, usage: { pages: 1 }, elements: [] })));
 
     const result = await parseDocument(new File(['%PDF-test'], '합성.pdf', { type: 'application/pdf' }), { visualAnalysis: true });
 
+    expect(fetch.mock.calls.map(([, options]) => options.body.get('mode'))).toEqual(['enhanced', 'standard']);
     expect(result).toMatchObject({
         extractedText: '표준 참고', ocrMode: 'standard_reference',
         visualAnalysisStatus: 'enhanced_failed', reviewState: 'teacher_review', autoScoreAllowed: false,

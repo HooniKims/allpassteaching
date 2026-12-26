@@ -18,7 +18,7 @@ afterEach(() => {
     Element.prototype.getBoundingClientRect = originalGetBoundingClientRect;
 });
 
-test('renders all five processes with text statuses and allows blocked tabs to be selected', async () => {
+test('renders all five processes with text statuses and allows independent tabs to be selected', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<ProcessTabs activeProcess="lesson" statuses={statuses} onChange={onChange}/>);
@@ -26,7 +26,7 @@ test('renders all five processes with text statuses and allows blocked tabs to b
     expect(screen.getAllByRole('tab')).toHaveLength(5);
     expect(screen.getByRole('tab', { name: /지도안.*완료/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: /학습지.*검토·재생성 필요/ })).toBeEnabled();
-    const recordsTab = screen.getByRole('tab', { name: /세특.*선행 단계 필요/ });
+    const recordsTab = screen.getByRole('tab', { name: /세특.*바로 시작/ });
     expect(recordsTab).toBeEnabled();
     await user.click(recordsTab);
     expect(onChange).toHaveBeenCalledWith('records');

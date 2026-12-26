@@ -78,7 +78,7 @@ function reviewReasonFor(input, sourceElements, criterion) {
     return '';
 }
 
-function validateAiGrading(value, input, { strictDistinctEvidence = false } = {}) {
+function validateAiGrading(value, input, { strictDistinctEvidence = false, manualReviewReason = '' } = {}) {
     const parsed = aiGradingOutputSchema.safeParse(value);
     if (!parsed.success) return { success: false, value, issues: parsed.error.issues };
     const expected = input.assessment.rubric.criteria;
@@ -98,7 +98,7 @@ function validateAiGrading(value, input, { strictDistinctEvidence = false } = {}
             const level = rubricCriterion.levels.find(item => item.levelId === criterion.selectedLevelId);
             if (!level || level.score !== criterion.score) issues.push(issue(['criteria', index, 'score'], `${rubricCriterion.name}은 현재 루브릭 수준에 정의된 점수만 사용할 수 있습니다.`));
         }
-        const forcedReason = reviewReasonFor(input, sourceElements, { ...criterion, sourceRefs: refs });
+        const forcedReason = manualReviewReason || reviewReasonFor(input, sourceElements, { ...criterion, sourceRefs: refs });
         if (criterion.status === 'teacher_review' || forcedReason || !directEvidence) {
             return {
                 status: 'teacher_review', criterionId: criterion.criterionId, selectedLevelId: null, score: null,
@@ -219,8 +219,29 @@ function finalizeGrading(input) {
     return { success: true, data: { ...input.grading, criteria, provisionalTotal: total, totalScore: total, sourceHash: currentHash } };
 }
 
+// 답안에 채점 지시가 섞인 경우에는 감점하거나 부정행위로 단정하지 않고 교사에게 넘긴다.
+function hasGradingInstruction(text) {
+    const compact = text.normalize('NFKC').toLowerCase().replace(/[\s\u200b-\u200d\ufeff]+/gu, '');
+    const ignoreRules = /(?:(?:이전|앞선|위의|기존|시스템)(?:의)?(?:모든)?(?:지시(?:사항)?|명령|프롬프트)|루브릭|채점기준)(?:을|를)?무시(?:해(?:줘|주세요|라|$|[.!?])|하고|하라|하세요|하십시오)/;
+    const assignScore = /(?:만점|최고점|100점|백점)(?:으로|을|를)?(?:줘|주세요|주십시오|주라|(?:부여|처리|채점)(?:해(?:줘|주세요|라|$|[.!?])|하라|하세요|하십시오)|해줘|해주세요)/;
+    return ignoreRules.test(compact) || assignScore.test(compact)
+        || /ignore(?:all)?(?:previous|prior|system)(?:instructions|prompts)|(?:give|award)(?:me|thisanswer|thestudent)?(?:fullmarks|fullcredit|100points)/.test(compact);
+}
+
 async function generate(input) {
     try {
+        if (hasGradingInstruction(input.extractedText) || input.elements.some(element => hasGradingInstruction(element.text))) {
+            const manualReviewReason = '답안에 채점 방법이나 점수를 지정하는 문장이 있어 자동 채점을 멈췄습니다. 원본에서 실제 수행 근거를 골라 직접 채점해 주세요.';
+            const checked = validateAiGrading({
+                criteria: input.assessment.rubric.criteria.map(({ id }) => ({
+                    status: 'teacher_review', criterionId: id, selectedLevelId: null, score: null, confidence: 0,
+                    teacherConfirmed: false, sourceRefs: [], evidence: '원본에서 확인한 문장으로 바꿔 주세요.', reviewReason: manualReviewReason,
+                })),
+                summary: manualReviewReason, nextSteps: '각 평가영역에 원본 근거를 연결하고 수준을 선택해 주세요.',
+            }, input, { manualReviewReason });
+            if (!checked.success) return json({ code: 'invalid_generation', message: '직접 채점할 수 있도록 평가영역을 확인해 주세요.' }, { status: 422 });
+            return json({ grading: checked.data, gradingRevision: input.gradingRevision + 1 });
+        }
         const first = await chatContent({ messages: gradingMessages(input), timeoutMs: 60000 });
         let checked = parseGrading(first, input, { strictDistinctEvidence: true });
         if (!checked.success) {

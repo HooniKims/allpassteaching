@@ -646,3 +646,195 @@ button:disabled { opacity: .48; cursor: not-allowed; }
 @media (max-width: 800px) {
     .submission-review-tabs { top: 0; }
 }
+
+/* 첫 화면에서는 작성 양식과 실제 한 차시 예시를 나란히 둔다. */
+@media screen {
+    .teaching-workflow { background: #fcfaf5; }
+    .process-rail { background: #fffefa; }
+    .process-rail__inner { max-width: 1120px; }
+    .process-tab { justify-content: center; }
+    .process-tab--prerequisite .process-tab__copy small { color: var(--color-muted); }
+    .process-tab[aria-selected="true"] { background: #eef7ee; }
+    .process-tab__copy strong { font-size: 16px; }
+    .process-tab__copy small { font-size: 12px; }
+    .workflow-toolbar { margin: 0 auto; padding: 10px 0; }
+    .workflow-toolbar button { min-height: 38px; font-size: 14px; }
+    .workspace--start { display: block; width: min(1120px, 100% - 40px); margin: 0 auto; }
+    .workspace--start .step-nav {
+        display: flex; align-items: center; justify-content: space-between;
+        position: static; height: auto; padding: 12px 0; border: 0;
+        border-bottom: 1px solid var(--color-border); background: transparent;
+    }
+    .workspace--start .step-nav__brand { padding: 0; font-size: 19px; letter-spacing: -.04em; }
+    .workspace--start .step-nav ol { display: flex; gap: 12px; }
+    .workspace--start .step-nav li > button { display: flex; align-items: center; gap: 6px; padding: 8px; }
+    .workspace--start .step-nav .is-current { background: transparent; box-shadow: none; }
+    .workspace--start .step-nav li > button:disabled { opacity: 1; }
+    .workspace--start .step-nav li small { display: none; }
+    .workspace--start .workspace__main { width: 100%; padding: 30px 0 90px; }
+    .workspace--start .basics header { margin: 0 0 24px; }
+    .workspace--start .basics h1 { margin: 0 0 8px; color: #153c2d; letter-spacing: -.04em; }
+    .workspace--start .basics header p { margin: 0; }
+    .lesson-desk { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(328px, 1fr); gap: clamp(24px, 4vw, 60px); align-items: start; }
+    .lesson-intake, .lesson-choices fieldset, .lesson-intake .field-grid > label { min-width: 0; }
+    .lesson-intake .field-grid { grid-template-columns: 1fr .72fr 1.25fr; }
+    .lesson-intake .field-grid label { margin: 0 0 8px; }
+    .lesson-intake > label { margin: 12px 0; }
+    .lesson-intake select, .lesson-intake textarea { font-size: 16px; font-weight: 400; }
+    .lesson-intake textarea { min-height: 110px; line-height: 1.65; }
+    .lesson-intake .lesson-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .lesson-choices fieldset { margin: 6px 0; }
+    .lesson-choices .choice-row { grid-template-columns: auto auto; gap: 5px; }
+    .lesson-choices .choice-tile { display: flex; align-items: center; gap: 6px; min-height: 46px; margin: 0; padding: 8px; justify-content: center; border-radius: var(--radius-control); }
+    .lesson-choices .choice-tile strong { font-size: 13px; font-weight: 500; }
+    .lesson-choices .choice-tile.is-selected { box-shadow: none; background: #e8f3ef; color: #105947; }
+    .lesson-choices .choice-tile input { position: static; width: 15px; min-height: 15px; margin: 0; padding: 0; }
+    .lesson-choices .choice-tile span { display: none; }
+    .lesson-intake .lesson-bundle { display: flex; align-items: center; min-height: 44px; gap: 10px; cursor: pointer; font-weight: 500; }
+    .lesson-bundle input { width: 20px; min-height: 20px; margin: 0; accent-color: var(--color-action); }
+    .lesson-primary-actions { display: flex; justify-content: flex-end; gap: 10px; margin: 12px 0 0; }
+    .lesson-primary-actions button { min-height: 52px; flex: 1; }
+    .lesson-primary-actions button:last-child { flex: 1.35; }
+    .sample-paper {
+        position: relative; min-width: 0; padding: clamp(20px, 2.2vw, 30px);
+        background: #fff; border: 1px solid #c7d3c2; border-radius: 3px;
+        box-shadow: 4px 5px 0 -1px #e4eee2, 4px 5px 0 #a7baa5;
+    }
+    .sample-paper::before { position: absolute; content: ''; width: 78px; height: 17px; left: 50%; top: -9px; background: #ffed88; transform: translateX(-50%) rotate(-3deg); }
+    .sample-paper__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #1a4937; font-size: 17px; }
+    .sample-paper__head > span { color: var(--color-muted); font-size: 13px; }
+    .sample-picker { display: flex; gap: 4px; margin: 14px 0 22px; padding-bottom: 12px; border-bottom: 1px solid var(--color-border); }
+    .sample-picker button { flex: auto; padding: 6px; min-height: 40px; background: transparent; color: var(--color-muted); font-size: 14px; }
+    .sample-picker button:hover { background: var(--color-action-tint); }
+    .sample-picker button[aria-pressed="true"] { background: #155a49; color: #fff; }
+    .sample-paper h2 { margin: 0 0 6px; line-height: 1.42; font-size: clamp(19px, 1.55vw, 23px); letter-spacing: -.025em; }
+    .sample-paper__question { margin: 0; font-size: 15px; color: #305748; }
+    .sample-paper dl { margin: 16px 0; font-size: 14px; }
+    .sample-paper dl > div { display: grid; grid-template-columns: 46px 1fr; padding: 11px 0; border-top: 1px dashed #c5d1cb; }
+    .sample-paper dt { color: var(--color-action-hover); font-weight: 700; }
+    .sample-paper dt small { display: block; font-weight: 400; color: var(--color-muted); }
+    .sample-paper dd { margin: 0; }
+    .sample-paper > button { width: 100%; }
+    .sample-paper__confirm { font-size: 14px; }
+    .lesson-options { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--color-border); }
+    .lesson-options h2 { margin: 4px 0 0; font-size: 20px; }
+    .lesson-options .field-grid label { margin-bottom: 0; }
+    .workflow-stage-shell { padding-top: 22px; }
+    .source-switch, .material-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+    .source-switch > span, .material-actions p { font-size: 14px; color: var(--color-muted); }
+    .source-switch [role="group"] { display: flex; flex-wrap: wrap; gap: 4px; }
+    .source-switch button { font-size: 14px; padding: 8px 12px; }
+    .source-switch button[aria-pressed="false"] { color: var(--color-action-hover); background: transparent; border: 1px solid var(--color-action-border); }
+    .source-switch button[aria-pressed="false"]:hover { background: var(--color-action-tint); }
+    .material-actions { padding: 20px; margin: 12px 0 22px; background: #edf6e7; border-left: 4px solid var(--color-action); }
+    .material-actions p { margin: 4px 0; }
+    .material-actions p[role="alert"] { color: var(--color-error); }
+}
+@media screen and (max-width: 970px) {
+    .lesson-intake .lesson-choices { grid-template-columns: 1fr; gap: 0; }
+    .workspace--start .step-nav ol { gap: 4px; }
+    .workspace--start .step-nav li > button { padding: 5px; }
+    .process-tab { gap: 6px; padding: 6px; }
+    .process-tab__number { display: none; }
+}
+@media screen and (max-width: 800px) {
+    .process-rail { padding: 0; }
+    .process-rail__inner { display: block; width: 100%; }
+    .process-signature, .process-tab__copy small { display: none; }
+    .process-tabs { width: 100%; grid-template-columns: 1fr 1fr 1.25fr 1.3fr .85fr; }
+    .process-tab { min-height: 52px; padding: 5px 0; }
+    .process-tab__copy strong { font-size: clamp(12px, 3.5vw, 15px); }
+    .workflow-toolbar { flex-direction: row; align-items: center; width: calc(100% - 32px); gap: 10px; }
+    .workflow-toolbar p { font-size: 12px; }
+    .workflow-toolbar button { width: auto; padding: 7px 10px; font-size: 12px; }
+    .workspace--start { width: calc(100% - 32px); }
+    .workspace--start .step-nav { padding: 6px 0 12px; }
+    .workspace--start .step-nav__brand { font-size: 16px; }
+    .workspace--start .workspace__main { padding-top: 20px; }
+    .workspace--start .basics header { margin-bottom: 18px; }
+    .workspace--start .basics header p { font-size: 14px; }
+    .lesson-desk { grid-template-columns: 100%; gap: 32px; }
+    .lesson-intake .lesson-choices { grid-template-columns: 1fr 1fr; }
+    .lesson-intake .field-grid { gap: 6px; }
+    .lesson-intake select { padding-inline: 5px; font-size: 14px; }
+    .lesson-options .field-grid { grid-template-columns: 1fr 1fr; }
+    .sample-paper { box-shadow: 2px 3px 0 #d8e4d6; }
+    .material-actions { padding: 14px; }
+    .lesson-primary-actions button { padding: 8px; font-size: 15px; }
+}
+@media screen and (max-width: 575px) {
+    .lesson-intake .lesson-choices { grid-template-columns: 1fr; }
+    .lesson-primary-actions button { font-size: 14px; }
+    .lesson-choices .choice-tile { min-height: 44px; }
+    .lesson-options .field-grid { grid-template-columns: 1fr; }
+    .sample-picker button { font-size: 13px; }
+}
+@media print { .material-actions, .source-switch { display: none; } }
+.operation-notice { pointer-events: none; }
+.operation-notice button { pointer-events: auto; }
+.sample-shortcut { display: none; }
+@media screen and (max-width: 800px) {
+    .sample-shortcut { display: inline-block; padding: 9px 0 4px; font-size: 14px; font-weight: 600; color: var(--color-action-hover); text-underline-offset: 4px; }
+}
+@media screen {
+    .operation-notice { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); width: fit-content; max-width: calc(100% - 32px); }
+    .workspace__main, .workspace__main > div, .workflow-stage-shell [role="tabpanel"] { min-width: 0; }
+    .step-nav:not(.workspace--start .step-nav) { max-height: 100dvh; }
+    .material-actions .row-actions { min-width: 0; flex-wrap: wrap; }
+    .material-actions .row-actions button { font-size: 14px; }
+    .assessment-complete-bar__approve { max-width: 100%; }
+    .source-switch [aria-pressed="true"] { background: var(--color-action-hover); }
+}
+@media screen and (min-width: 801px) and (max-width: 1100px) {
+    .workspace:not(.workspace--start) { display: block; }
+    .workspace:not(.workspace--start) .step-nav { position: static; height: auto; padding: 12px 20px; border: 0; }
+    .workspace:not(.workspace--start) .step-nav__brand { display: none; }
+    .workspace:not(.workspace--start) .step-nav ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .workspace:not(.workspace--start) .workspace__main { width: min(100%, 880px); padding: 24px 32px 72px; margin: auto; }
+    .plan-editor__header { position: static; flex-direction: column; align-items: stretch; gap: 8px; }
+    .editor-actions { justify-content: start; }
+    .process-table td { padding-inline: 4px; }
+}
+@media screen and (max-width: 900px) {
+    .generation-summary__head { flex-direction: row; align-items: center; }
+    .generation-summary__head button { width: auto; flex-shrink: 0; }
+    .generation-summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .generation-summary dl > div:first-child { grid-column: 1 / -1; }
+    .generation-summary, .material-actions { padding: 14px; margin-bottom: 12px; }
+    .generation-summary__head .eyebrow { display: none; }
+    .generation-summary__head h2 { font-size: 17px; }
+    .plan-editor__header { margin-bottom: 14px; }
+    .editor-actions > button:first-child { grid-column: 1 / -1; }
+    .plan-variant-switcher [role="tab"], .source-switch button, .sample-picker button { min-height: 44px; }
+    .workspace--start .lesson-primary-actions { scroll-margin-bottom: 18px; }
+    .lesson-intake input, .lesson-intake textarea, .lesson-options input, .lesson-options textarea, .workflow-stage input:not([type="radio"]):not([type="checkbox"]), .workflow-stage textarea { font-size: 16px; }
+}
+@media screen and (max-width: 600px) {
+    .material-actions .row-actions { width: 100%; }
+    .material-actions .row-actions button:only-child,
+    .material-actions .row-actions button:last-child:nth-child(3) { grid-column: 1 / -1; width: 100%; }
+    .source-switch [role="group"] { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; }
+    .source-switch button { padding-inline: 5px; font-size: 13px; }
+    .source-switch > button { padding-inline: 12px; }
+    .operation-notice { width: max-content; font-size: 14px; padding: 10px 14px; }
+    .lesson-intake .field-grid > label:nth-child(4) { grid-column: 1 / -1; }
+    .editor-actions .export-format, .editor-actions .primary-button { grid-column: 1 / -1; }
+    .editor-actions > button { padding: 9px 6px; font-size: 14px; }
+}
+
+@media screen {
+    .tool-search-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-top: 8px; }
+    .tool-search-row input, .tool-search-row button { min-width: 0; min-height: 46px; margin: 0; font-size: 16px; }
+    .tool-search-row input { width: 100%; border: 1px solid var(--color-border); border-radius: var(--radius-control); background: var(--color-surface); color: inherit; padding: 9px 12px; }
+    .tool-search-hint, .teaching-tools__status { margin: 7px 0; color: var(--color-muted); font-size: 14px; line-height: 1.6; }
+    .tool-sources { padding: 0; list-style: none; margin: 6px 0; }
+    .tool-sources > li, .teaching-tools__list .tool-sources > li { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--color-border); font-size: 14px; }
+    .tool-sources span { color: var(--color-muted); }
+    .tool-sources a { overflow-wrap: anywhere; color: var(--color-action-hover); }
+    .teaching-tools__list details summary { padding: 12px 0; font-size: 14px; cursor: pointer; }
+    .teaching-tools__list small { font-size: 14px; line-height: 1.6; }
+}
+
+.generation-model-guide { margin: 8px 0; font-size: 14px; line-height: 1.6; }
+.generation-model-guide summary { cursor: pointer; color: var(--color-action-hover); padding: 12px 0; font-weight: 700; }
+.generation-model-guide p { margin: 0 0 8px; }

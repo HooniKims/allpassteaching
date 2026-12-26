@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { vi, test, expect } from 'vitest';
@@ -32,6 +32,46 @@ test('uses the official middle-school grade-group wording instead of 7-9 grades'
 
     expect(screen.getByText(/중학교 1~3학년군/)).toBeInTheDocument();
     expect(screen.queryByText(/7-9학년군/)).not.toBeInTheDocument();
+});
+
+test('직접 검색은 코드와 낱말을 모두 포함한 기준만 보여주며 검색어를 바꿔도 선택은 유지한다', async () => {
+    const user = userEvent.setup();
+    render(<StandardsSelectionHarness/>);
+    const filter = screen.getByLabelText('공식 성취기준 검색');
+    const search = value => fireEvent.change(filter, { target: { value } });
+    search('[6과11-02] 식물 관찰');
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    await user.click(screen.getByRole('checkbox', { name: /6과11-02/ }));
+    search('식물 찾을수없는검색어');
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    expect(screen.getByText(/검색 결과가 없습니다/)).toBeVisible();
+    expect(screen.getByRole('status', { name: '선택한 성취기준' })).toHaveTextContent('6과11-02');
+    search('빛');
+    expect(screen.getAllByRole('checkbox').every(item => item.getAttribute('aria-label').includes('빛'))).toBe(true);
+    search('');
+    expect(screen.getByRole('checkbox', { name: /6과11-02/ })).toBeChecked();
+});
+
+test('고등학교 공식 과목은 직접 선택과 추천 모두 선택한 교과서 범위에서 찾는다', async () => {
+    const user = userEvent.setup();
+    const high = { ...basics, schoolLevel: 'high', grade: '1', subject: '공통수학1', mappedSubjects: ['수학'] };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ recommendations: [] })));
+    try {
+        render(<StandardsStep basics={high} selected={[]} onChange={vi.fn()}/>);
+        expect(screen.getByText('10공수1-01-01')).toBeVisible();
+        expect(screen.queryByText('10공수2-01-01')).not.toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: 'AI로 추천받기' }));
+        expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({ grade: '1', subject: '공통수학1', official: true });
+        expect(await screen.findByText(/추천할 기준을 찾지 못했어요/)).toBeVisible();
+        expect(screen.getByRole('checkbox', { name: /10공수1-01-01/ })).toBeEnabled();
+    } finally { vi.unstubAllGlobals(); }
+});
+
+test('직접 입력한 과목은 연결한 여러 교과의 기준을 모두 검색할 수 있다', () => {
+    const custom = { ...basics, subject: '환경', displaySubject: '환경', subjectMode: 'custom', mappedSubjects: ['과학', '사회'] };
+    render(<StandardsStep basics={custom} selected={[]} onChange={vi.fn()}/>);
+    expect(screen.getByText('6과11-02')).toBeVisible();
+    expect(screen.getByText('6사01-01')).toBeVisible();
 });
 
 test('keeps multiple selected standards visible and states that all are used for generation', async () => {

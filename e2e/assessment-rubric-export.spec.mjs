@@ -104,12 +104,27 @@ test('AI 복구용 루브릭도 수준별 관찰 가능한 수행 기술을 편�
 test('교사가 수정한 루브릭을 네 형식의 실제 파일로 내려받는다', async ({ page }, testInfo) => {
     const consoleErrors = [];
     page.on('console', message => { if (message.type() === 'error') consoleErrors.push(message.text()); });
+    await page.route('**/api/generate-assessment', route => {
+        const { phase, assessmentDesign } = route.request().postDataJSON();
+        expect(phase).toBe('student-sheet');
+        expect(assessmentDesign.rubric.criteria[0].name).toBe('교사가 고친 관찰 근거');
+        return route.fulfill({ json: { assessment: { ...makeAssessment(), ...assessmentDesign } } });
+    });
     await page.goto('/');
 
-    const panel = page.getByRole('group', { name: '루브릭 다운로드' });
+    const formats = page.getByRole('combobox', { name: '루브릭 저장 형식' });
+    const panel = page.getByRole('group', { name: '저장', exact: true }).locator('.save-menu').filter({ has: formats });
+    const saveRubric = async format => {
+        await formats.selectOption(format);
+        return downloadBytes(page, () => panel.getByRole('button', { name: '저장', exact: true }).click());
+    };
     await expect(panel).toBeVisible();
     await page.getByRole('group', { name: '1. 관찰 근거' }).getByLabel('영역명').fill('교사가 고친 관찰 근거');
-    await expect(page.getByRole('button', { name: '루브릭 HWPX 저장' })).toBeEnabled();
+    const approve = page.getByRole('button', { name: '수행평가·루브릭 확인 완료' });
+    await expect(approve).toBeDisabled();
+    await page.getByRole('button', { name: '이 설계로 수행평가지 만들기' }).click();
+    await expect(approve).toBeEnabled();
+    await expect(formats).toBeEnabled();
 
     for (const width of [375, 1280]) {
         await page.setViewportSize({ width, height: 900 });
@@ -120,23 +135,23 @@ test('교사가 수정한 루브릭을 네 형식의 실제 파일로 내려받�
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(axe.violations.map(item => item.id)).toEqual([]);
 
-    const pdf = await downloadBytes(page, () => page.getByRole('button', { name: '루브릭 PDF 저장' }).click());
+    const pdf = await saveRubric('pdf');
     expect(pdf.filename).toMatch(/\.pdf$/);
     expect(Buffer.from(pdf.bytes).subarray(0, 5).toString()).toBe('%PDF-');
     expect((await PDFDocument.load(pdf.bytes)).getPageCount()).toBeGreaterThan(0);
 
-    const hwpx = await downloadBytes(page, () => page.getByRole('button', { name: '루브릭 HWPX 저장' }).click());
+    const hwpx = await saveRubric('hwpx');
     expect(hwpx.filename).toMatch(/\.hwpx$/);
     const hwpxZip = await JSZip.loadAsync(hwpx.bytes);
     expect(await hwpxZip.file('mimetype').async('string')).toBe('application/hwp+zip');
     expect(await hwpxZip.file('Contents/section0.xml').async('string')).toContain('교사가 고친 관찰 근거');
 
-    const docx = await downloadBytes(page, () => page.getByRole('button', { name: '루브릭 DOCX 저장' }).click());
+    const docx = await saveRubric('docx');
     expect(docx.filename).toMatch(/\.docx$/);
     const docxZip = await JSZip.loadAsync(docx.bytes);
     expect(await docxZip.file('word/document.xml').async('string')).toContain('교사가 고친 관찰 근거');
 
-    const xlsx = await downloadBytes(page, () => page.getByRole('button', { name: '루브릭 Excel 저장' }).click());
+    const xlsx = await saveRubric('xlsx');
     expect(xlsx.filename).toMatch(/\.xlsx$/);
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(xlsx.bytes);
