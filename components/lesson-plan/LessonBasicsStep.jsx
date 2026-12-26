@@ -1,3 +1,4 @@
+import { CourseFieldLabel } from '@/components/CourseFieldLabel.jsx';
 import { useState } from 'react';
 import { normalizeLessonMetadata } from '@/lib/lesson-input';
 import { CUSTOM_SUBJECT_VALUE, catalogSubjectsFor, subjectGroupsFor } from '@/lib/subject-options';
@@ -132,17 +133,17 @@ export function LessonBasicsStep({ value, onChange, onNext, onQuick, canBundle, 
         </header>
         <div className="lesson-desk">
         <div className="lesson-intake">
-        <div className="field-grid">
-            <label>학교급<select {...field('schoolLevel')} aria-label="학교급" value={value.schoolLevel} onChange={event => {
+        <div className="field-grid course-fields">
+            <label><CourseFieldLabel icon="school">학교급</CourseFieldLabel><select {...field('schoolLevel')} aria-label="학교급" value={value.schoolLevel} onChange={event => {
                 const schoolLevel = event.target.value;
                 onChange(current => ({ ...current, schoolLevel, sessionMinutes: undefined, grade: '', subject: '', displaySubject: '', mappedSubjects: [], integrationSubject: '', error: '' }));
             }}><option value="">선택</option><option value="elementary">초등학교</option><option value="middle">중학교</option><option value="high">일반고등학교</option></select></label>
-            <label>학년<select {...field('grade')} aria-label="학년" value={value.grade} disabled={!value.schoolLevel} onChange={event => {
+            <label><CourseFieldLabel icon="grade">학년</CourseFieldLabel><select {...field('grade')} aria-label="학년" value={value.grade} disabled={!value.schoolLevel} onChange={event => {
                 const grade = event.target.value;
                 onChange(current => ({ ...current, grade, subjectMode: 'official', subject: '', displaySubject: '', mappedSubjects: [], integrationSubject: '', error: '' }));
             }}><option value="">선택</option>{(gradeOptions[value.schoolLevel] || []).map(grade => <option key={grade} value={grade}>{grade}학년</option>)}</select></label>
-            <label>{isIntegrated ? '주교과' : '과목'}<select {...field('subject')} aria-label={isIntegrated ? '주교과' : '과목'} value={selectedSubject} disabled={!value.schoolLevel || !value.grade} onChange={event => selectSubject(event.target.value)}><option value="">선택</option>{subjectGroups.map(group => <optgroup key={group.label} label={group.label}>{group.options.filter(item => !isIntegrated || item.value !== CUSTOM_SUBJECT_VALUE).map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</optgroup>)}</select></label>
-            {isIntegrated && <label>연계 교과<select {...field('integrationSubject')} aria-label="연계 교과" value={value.integrationSubject ?? ''} disabled={!value.schoolLevel || !value.grade || subjectMode !== 'official' || !value.subject} onChange={event => update('integrationSubject', event.target.value)}><option value="">선택</option>{subjectGroups.map(group => <optgroup key={group.label} label={group.label}>{group.options.filter(item => item.value !== CUSTOM_SUBJECT_VALUE && item.value !== value.subject).map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</optgroup>)}</select></label>}
+            <label><CourseFieldLabel icon="subject">{isIntegrated ? '주교과' : '과목'}</CourseFieldLabel><select {...field('subject')} aria-label={isIntegrated ? '주교과' : '과목'} value={selectedSubject} disabled={!value.schoolLevel || !value.grade} onChange={event => selectSubject(event.target.value)}><option value="">선택</option>{subjectGroups.map(group => <optgroup key={group.label} label={group.label}>{group.options.filter(item => !isIntegrated || item.value !== CUSTOM_SUBJECT_VALUE).map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</optgroup>)}</select></label>
+            {isIntegrated && <label><CourseFieldLabel icon="subject">연계 교과</CourseFieldLabel><select {...field('integrationSubject')} aria-label="연계 교과" value={value.integrationSubject ?? ''} disabled={!value.schoolLevel || !value.grade || subjectMode !== 'official' || !value.subject} onChange={event => update('integrationSubject', event.target.value)}><option value="">선택</option>{subjectGroups.map(group => <optgroup key={group.label} label={group.label}>{group.options.filter(item => item.value !== CUSTOM_SUBJECT_VALUE && item.value !== value.subject).map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</optgroup>)}</select></label>}
         </div>
         {value.error && <p className="form-alert" id="lesson-basics-error" role="alert">{value.error}</p>}
         <label>수업할 개념 및 내용<textarea {...field('intent')} aria-label="수업할 개념 및 내용" rows="3" value={value.intent} onChange={event => update('intent', event.target.value)} placeholder="예: 식물이 자라는 데 필요한 조건을 예상하고 실험으로 확인한다."/></label>

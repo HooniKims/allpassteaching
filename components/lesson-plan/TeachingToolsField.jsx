@@ -9,8 +9,15 @@ function Sources({ results = [] }) {
     if (!results.length) return null;
     return <ul className="tool-sources" aria-label="검색한 원문">{results.map(({ title, url, date, provider }, index) =>
         <li key={index}>
-            <span>{providers[provider] ?? '검색 자료'}{date && ' · ' + date}</span>
-            <a href={url} target="_blank" rel="noreferrer noopener">{title}<span className="sr-only"> (새 탭)</span></a>
+            <a href={url} target="_blank" rel="noreferrer noopener">
+                <span className="source-provider" data-provider={provider}>{providers[provider] ?? '검색 자료'}</span>
+                <span className="source-title">{title}</span>
+                {date && <time dateTime={date}>{date}</time>}
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M11 3h6v6M17 3l-8 8M7 4H4a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-3" />
+                </svg>
+                <span className="sr-only"> (새 탭)</span>
+            </a>
         </li>)}</ul>;
 }
 

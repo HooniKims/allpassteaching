@@ -1,6 +1,7 @@
 import Script from 'next/script';
 import { SiteFooter } from '@/components/site/SiteFooter.jsx';
 import './globals.css';
+import './choice-menu.css';
 
 export const metadata = {
     title: '올패스 티칭',

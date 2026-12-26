@@ -14,6 +14,34 @@ async function fits(page, testInfo, name) {
     await page.setViewportSize(original);
 }
 
+test('학교급 목록에서 키보드로 선택하거나 취소하고 긴 교과명을 확인한다', async ({ page }, info) => {
+    await page.goto('/');
+    const school = page.getByLabel('학교급', { exact: true });
+    await school.selectOption('middle');
+    if (await school.evaluate(element => getComputedStyle(element).appearance === 'base-select')) {
+        await school.focus();
+        await page.keyboard.press('Space');
+        await expect(school.locator('option:focus')).toHaveText('중학교');
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('Escape');
+        await expect(school).toHaveValue('middle');
+        await page.keyboard.press('Space');
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('Enter');
+        await expect(school).toHaveValue('high');
+    } else {
+        await school.selectOption('high');
+    }
+    await page.getByLabel('학년', { exact: true }).selectOption('1');
+    const subject = page.getByLabel('과목', { exact: true });
+    await subject.selectOption('영어 독해와 작문');
+    await expect(subject).toHaveValue('영어 독해와 작문');
+    await fits(page, info, '과목목록');
+    await school.selectOption('elementary');
+    await expect(subject).toBeDisabled();
+    await expect(subject).toHaveValue('');
+});
+
 test('도구 이름만 검색하고 출처를 확인한 뒤 활동별로 모형을 고른다', async ({ page }, info) => {
     const searches = [];
     const hits = ['naver', 'kakao'].map(provider => ({
@@ -36,6 +64,9 @@ test('도구 이름만 검색하고 출처를 확인한 뒤 활동별로 모형�
     await expect(refs.getByRole('link')).toHaveCount(2);
     await expect(refs).toContainText('네이버');
     await expect(refs).toContainText('카카오·다음');
+    await expect(refs.getByRole('link').first()).toHaveAttribute('href', hits[0].url);
+    await expect(refs.locator('time').first()).toHaveAttribute('datetime', hits[0].date);
+    expect(await refs.getByRole('link').first().evaluate(link => link.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
     expect(searches).toEqual([{ query: '패들렛' }]);
     expect(page.context().pages()).toHaveLength(1);
     await page.getByRole('button', { name: '성취기준 찾기' }).click();

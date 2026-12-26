@@ -1,5 +1,6 @@
 'use client';
 
+import { CourseFieldLabel } from '@/components/CourseFieldLabel.jsx';
 import { useMemo, useState } from 'react';
 import { instructionModels, recommendModels } from '@/data/instruction-models';
 import { directStandardsFor } from '@/lib/direct-standards';
@@ -73,14 +74,14 @@ export function DirectSourceForm({ process, onReady, initialSource, draft, onDra
             <p>수업 주제를 적으면 관련 성취기준이 먼저 나옵니다. {process === 'worksheet' ? '문항과 답안을' : '과제와 채점 기준을'} 만들 때 쓸 기준을 고르세요.</p>
         </div></header>
         <form onSubmit={submit}>
-            <div className={styles.scope}>
-                <label>학교급<select value={schoolLevel} onChange={e => changeScope({ schoolLevel: e.target.value, grade: '1', subject })}>
+            <div className={`${styles.scope} course-fields`}>
+                <label><CourseFieldLabel icon="school">학교급</CourseFieldLabel><select value={schoolLevel} onChange={e => changeScope({ schoolLevel: e.target.value, grade: '1', subject })}>
                     {Object.entries(levels).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
                 </select></label>
-                <label>학년<select value={grade} onChange={e => changeScope({ ...scope, grade: e.target.value })}>
+                <label><CourseFieldLabel icon="grade">학년</CourseFieldLabel><select value={grade} onChange={e => changeScope({ ...scope, grade: e.target.value })}>
                     {Array.from({ length: schoolLevel === 'elementary' ? 6 : 3 }, (_, i) => <option key={i} value={i + 1}>{i + 1}학년</option>)}
                 </select></label>
-                <label>과목<select value={subject} onChange={e => changeScope({ ...scope, subject: e.target.value })}>
+                <label><CourseFieldLabel icon="subject">과목</CourseFieldLabel><select value={subject} onChange={e => changeScope({ ...scope, subject: e.target.value })}>
                     {groups.map(group => <optgroup key={group.label} label={group.label}>
                         {group.options.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
                     </optgroup>)}

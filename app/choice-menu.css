@@ -1,0 +1,153 @@
+/* 학교급·학년·교과는 지도안과 자료별 시작 화면에서 같은 모양으로 표시한다. */
+.course-field-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #153c2d;
+    line-height: 22px;
+}
+
+.course-field-label svg { flex: none; color: var(--color-action-hover); }
+
+@media screen {
+    .teaching-workflow select:not([multiple], [size]) {
+        appearance: none;
+        cursor: pointer;
+        min-width: 0;
+        max-width: 100%;
+        padding-inline-end: 32px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23176956' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-position: right 10px center;
+        background-repeat: no-repeat;
+        text-overflow: ellipsis;
+    }
+    .teaching-workflow select:disabled { cursor: not-allowed; }
+    .teaching-workflow select:enabled:is(:hover, :focus-visible) { border-color: var(--color-action); }
+    .teaching-workflow .course-fields select {
+        min-height: 48px;
+        font-size: 16px;
+        font-weight: 500;
+        color: #153c2d;
+        border-color: #b9cec4;
+        padding-inline-start: 12px;
+    }
+    .course-fields select:has(option[value=""]:checked) { color: var(--color-muted); font-weight: 400; }
+    .teaching-workflow .course-fields select:disabled {
+        border-color: var(--color-border);
+        color: var(--color-muted);
+        background-color: #f3f2ed;
+        opacity: 1;
+    }
+}
+
+/* 지원되는 브라우저에서는 실제 select의 펼침 목록까지 꾸민다. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+    @media screen {
+        .teaching-workflow select:not([multiple], [size]),
+        .teaching-workflow select:not([multiple], [size])::picker(select) { appearance: base-select; }
+
+        .teaching-workflow select:not([multiple], [size]) {
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding-inline-end: 12px;
+            background-image: none;
+        }
+        .teaching-workflow select::picker-icon {
+            content: "";
+            flex: none;
+            width: 8px;
+            height: 8px;
+            border: solid var(--color-action);
+            border-width: 0 2px 2px 0;
+            transform: translateY(-2px) rotate(45deg);
+            transition: transform .15s ease;
+        }
+        .teaching-workflow select:disabled::picker-icon { border-color: #949892; }
+        .teaching-workflow select:open { border-color: var(--color-action); box-shadow: var(--shadow-focus); }
+        .teaching-workflow select:open::picker-icon { transform: translateY(2px) rotate(225deg); }
+        .teaching-workflow select::picker(select) {
+            margin-block: 6px;
+            padding: 6px;
+            inline-size: anchor-size(width);
+            min-inline-size: min(140px, 92vw);
+            max-inline-size: min(420px, 92vw);
+            max-block-size: min(380px, 48dvh);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            scroll-padding-block: 6px;
+            scrollbar-color: #91b8ac transparent;
+            scrollbar-width: thin;
+            border: 1px solid #a4c5b9;
+            border-radius: 12px;
+            background: #fffefa;
+            color: var(--color-ink);
+            box-shadow: 0 5px 8px #153c2d09, 0 12px 28px #153c2d1f;
+            font: 500 15px/1.45 Paperlogy, sans-serif;
+        }
+        .course-fields select:has(optgroup)::picker(select) { min-inline-size: min(236px, 92vw); }
+        .course-fields select:has(option[value="elementary"])::picker(select) { min-inline-size: min(202px, 92vw); }
+        .course-fields option[value="elementary"]::after { content: '1~6학년' / ''; }
+        .course-fields option:is([value="middle"], [value="high"])::after { content: '1~3학년' / ''; }
+        .course-fields option::after {
+            font-weight: 400;
+            font-size: 13px;
+            color: var(--color-muted);
+        }
+        .teaching-workflow optgroup {
+            padding: 6px 0 0;
+            color: var(--color-action-hover);
+            font: 600 13px/1.6 Paperlogy, sans-serif;
+            border-radius: 6px;
+            background: #f2f3eb;
+        }
+        .teaching-workflow optgroup + optgroup { margin-top: 6px; }
+        .teaching-workflow optgroup option:first-child { margin-top: 6px; }
+        .teaching-workflow optgroup option { background: #fffefa; }
+        .teaching-workflow select option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-block-size: 44px;
+            padding: 9px 12px;
+            border-radius: 7px;
+            color: var(--color-ink);
+            font: 500 15px/1.45 Paperlogy, sans-serif;
+            white-space: normal;
+            word-break: keep-all;
+            overflow-wrap: anywhere;
+            cursor: pointer;
+        }
+        .teaching-workflow option[value=""] { color: var(--color-muted); font-weight: 400; }
+        .teaching-workflow select optgroup option { border-radius: 0; }
+        .course-fields option[value=""]:not(:checked) { border-bottom: 1px dashed var(--color-border); margin-bottom: 4px; }
+        .teaching-workflow option:hover { background: #eff4ec; }
+        .teaching-workflow option:checked {
+            background: var(--color-action-tint);
+            color: var(--color-action-hover);
+            font-weight: 700;
+        }
+        .teaching-workflow option::checkmark {
+            content: "";
+            order: 1;
+            margin-inline-start: auto;
+            flex: none;
+            width: 7px;
+            height: 12px;
+            border: solid var(--color-action);
+            border-width: 0 2px 2px 0;
+            transform: translateY(-1px) rotate(45deg);
+        }
+        .teaching-workflow option:focus-visible { outline: 2px solid var(--color-action); outline-offset: -2px; }
+    }
+}
+
+@media (forced-colors: active) {
+    .teaching-workflow select:not([multiple], [size]) { appearance: auto; background-image: none; }
+}
+
+@media screen and (max-width: 540px), screen and (min-width: 801px) and (max-width: 920px) {
+    .lesson-intake .field-grid.course-fields { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 4px 12px; }
+    .course-fields label:nth-child(3) { grid-column: 1 / -1; }
+}
